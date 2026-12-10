@@ -145,14 +145,14 @@ ${suiteFiles}    </suite-files>
                         // -D arguments, so they do not appear on the command line, and Jenkins masks them in the log.
                         withEnv(["TEST_SCOPE=${testScope}"]) {
                             withCredentials([
-                                usernamePassword(credentialsId: 'rcs-superadmin',      usernameVariable: 'SUPERADMIN_EMAIL',        passwordVariable: 'SUPERADMIN_PASSWORD'),
-                                usernamePassword(credentialsId: 'rcs-enterprise',      usernameVariable: 'ENTERPRISE_EMAIL',        passwordVariable: 'ENTERPRISE_PASSWORD'),
-                                usernamePassword(credentialsId: 'rcs-reseller',        usernameVariable: 'RESELLER_EMAIL',          passwordVariable: 'RESELLER_PASSWORD'),
-                                usernamePassword(credentialsId: 'rcs-ccs-enterprise',  usernameVariable: 'CCS_ENTERPRISE_USERNAME', passwordVariable: 'CCS_ENTERPRISE_PASSWORD'),
-                                usernamePassword(credentialsId: 'rcs-report-mailer',   usernameVariable: 'EMAIL_SENDER',            passwordVariable: 'EMAIL_PASSWORD'),
-                                string(credentialsId: 'rcs-ccs-users-email',   variable: 'CCS_USERS_EMAIL'),
-                                string(credentialsId: 'rcs-ccs-users-contact', variable: 'CCS_USERS_CONTACT'),
-                                string(credentialsId: 'rcs-login-fallback-otp', variable: 'LOGIN_FALLBACK_OTP')
+                                usernamePassword(credentialsId: 'superadmin',          usernameVariable: 'SUPERADMIN_EMAIL',        passwordVariable: 'SUPERADMIN_PASSWORD'),
+                                usernamePassword(credentialsId: 'enterprise',          usernameVariable: 'ENTERPRISE_EMAIL',        passwordVariable: 'ENTERPRISE_PASSWORD'),
+                                usernamePassword(credentialsId: 'reseller',            usernameVariable: 'RESELLER_EMAIL',          passwordVariable: 'RESELLER_PASSWORD'),
+                                usernamePassword(credentialsId: 'CCS_enterprise',      usernameVariable: 'CCS_ENTERPRISE_USERNAME', passwordVariable: 'CCS_ENTERPRISE_PASSWORD'),
+                                usernamePassword(credentialsId: 'email_sender',        usernameVariable: 'EMAIL_SENDER',            passwordVariable: 'EMAIL_PASSWORD'),
+                                string(credentialsId: 'ccs_users_email',     variable: 'CCS_USERS_EMAIL'),
+                                string(credentialsId: 'ccs_users_contact',   variable: 'CCS_USERS_CONTACT'),
+                                string(credentialsId: 'login_fallback_otp',   variable: 'LOGIN_FALLBACK_OTP')
                             ]) {
                                 bat "mvn test ${mvnTarget} ${commonArgs}"
                             }
