@@ -102,9 +102,9 @@ A missing credential stops the test immediately with a message naming the key, n
 | `reseller` | Username with password | `reseller.email` / `reseller.password` |
 | `CCS_enterprise` | Username with password | `ccs.enterprise.username` / `ccs.enterprise.password` |
 | `email_sender` | Username with password | `email.sender` / `email.password` (SMTP app password) |
-| `ccs_users_email` | Secret text | `ccs.users.email` |
-| `ccs_users_contact` | Secret text | `ccs.users.contact` |
-| `login_fallback_otp` | Secret text | `login.fallback.otp` |
+| `ccs.users.email` | Secret text | `ccs.users.email` |
+| `ccs.users.contact` | Secret text | `ccs.users.contact` |
+| `login.fallback.otp` | Secret text | `login.fallback.otp` |
 
 The API provisioning test (`api.admin.*`, `api.provision.password`) is not in any Jenkins suite; supply those through `config.local.properties` or environment variables if you run it.
 

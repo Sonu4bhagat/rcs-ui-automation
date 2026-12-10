@@ -153,9 +153,9 @@ ${suiteFiles}    </suite-files>
                         ]
                         // Optional (Secret text): used only by some tests, so a missing one is reported, not fatal
                         def optionalSecrets = [
-                            [id: 'ccs_users_email',    variable: 'CCS_USERS_EMAIL',    usedBy: 'CCS Add-User tests'],
-                            [id: 'ccs_users_contact',  variable: 'CCS_USERS_CONTACT',  usedBy: 'CCS contact-number test'],
-                            [id: 'login_fallback_otp', variable: 'LOGIN_FALLBACK_OTP', usedBy: 'login when the OTP email cannot be read']
+                            [id: 'ccs.users.email',    variable: 'CCS_USERS_EMAIL',    usedBy: 'CCS Add-User tests'],
+                            [id: 'ccs.users.contact',  variable: 'CCS_USERS_CONTACT',  usedBy: 'CCS contact-number test'],
+                            [id: 'login.fallback.otp', variable: 'LOGIN_FALLBACK_OTP', usedBy: 'login when the OTP email cannot be read']
                         ]
                         for (secret in optionalSecrets) {
                             try {
