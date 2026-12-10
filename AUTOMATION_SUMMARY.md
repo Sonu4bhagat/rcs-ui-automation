@@ -36,12 +36,22 @@ REST API tests exist under `src/test/java/api` but are not yet part of the regre
 
 ---
 
+## Credential handling
+
+- No credentials are stored in source control. `config.properties` lists setting names only.
+- Jenkins builds receive credentials from the Jenkins Credentials store via `withCredentials` (masked in console logs, not passed on the command line).
+- Local runs read credentials from a git-ignored `config.local.properties` (template: `config.local.properties.example`).
+- Credentials previously committed were removed from the entire git history in December 2026.
+- A pre-commit hook (`.githooks/pre-commit`) blocks commits that contain credentials.
+
+---
+
 ## Current limitations and next steps
 
 | Item | Impact | Proposed action |
 |---|---|---|
 | Test accounts are shared with manual users and other runs | A login elsewhere can end a running test's session and cause unrelated failures | Dedicated automation-only accounts per role |
-| Credentials are stored in the repository configuration file | Security exposure | Move to Jenkins credentials / environment variables; rotate the current passwords |
+| Passwords that were committed before the December 2026 clean-up | Old values may exist in earlier clones | Rotate the affected passwords and update them in Jenkins Credentials and local files |
 | Many fixed waits (`Thread.sleep`) | Longer runs and occasional timing failures | Replace with condition-based waits as tests are touched |
 | Some tests pass without checking anything when data is missing (e.g. empty tables) | Coverage gaps can go unnoticed | Review and make these explicit skips or failures |
 | API tests not in any suite | API regressions are not caught | Add an API suite to the pipeline |
