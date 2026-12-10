@@ -1,0 +1,56 @@
+#!/bin/sh
+# Blocks commits that would put credentials into the repository.
+# Enable once per clone:   git config core.hooksPath .githooks
+# Never prints secret values - only file names and key names.
+
+fail=0
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+
+# 1. Local secret files must never be committed
+for f in $staged; do
+    case "$f" in
+        *config.local.properties|.env|*.env|*.pem|*.key|*.p12|*.jks|*.pfx)
+            echo "BLOCKED: '$f' is a secrets file and must not be committed."
+            fail=1 ;;
+    esac
+done
+
+# 2. Secret keys in the shared config.properties must stay empty
+SECRET_KEYS='superadmin\.email|superadmin\.password|enterprise\.email|enterprise\.password|reseller\.email|reseller\.password|email\.sender|email\.password|ccs\.enterprise\.username|ccs\.enterprise\.password|ccs\.users\.email|ccs\.users\.contact|api\.admin\.username|api\.admin\.password|api\.provision\.password|login\.fallback\.otp'
+for f in $staged; do
+    case "$f" in
+        *.properties)
+            keys=$(git show ":$f" | grep -E "^[[:space:]]*($SECRET_KEYS)[[:space:]]*=[[:space:]]*[^[:space:]]" | sed -E 's/[[:space:]]*=.*//; s/^[[:space:]]*//')
+            if [ -n "$keys" ]; then
+                echo "BLOCKED: '$f' has values for secret keys:" $keys
+                echo "         Leave them empty; use config.local.properties (local) or Jenkins Credentials (CI)."
+                fail=1
+            fi ;;
+    esac
+done
+
+# 3. No added line may contain a value from the local secrets file
+if [ -f config.local.properties ]; then
+    added=$(git diff --cached -U0 --no-color | grep -E '^\+' | grep -vE '^\+\+\+ ')
+    tmp=$(mktemp)
+    grep -vE '^[[:space:]]*(#|$)' config.local.properties | sed -E 's/^[^=]*=[[:space:]]*//; s/[[:space:]]*$//' | awk 'length($0) >= 4' > "$tmp"
+    if [ -s "$tmp" ] && printf '%s\n' "$added" | grep -qF -f "$tmp"; then
+        echo "BLOCKED: the staged changes contain a value from config.local.properties (a credential)."
+        echo "         Run 'git diff --cached' and remove it before committing."
+        fail=1
+    fi
+    rm -f "$tmp"
+fi
+
+# 4. Common hardcoded-credential patterns in Java (negative tests may use obviously fake values)
+java_hits=$(git diff --cached -U0 --no-color -- '*.java' | grep -E '^\+' | grep -iE '(setPassword|password[[:space:]]*=)[[:space:]]*\(?[[:space:]]*"[^"]{6,}"' | grep -viE 'invalid|wrong|dummy|fake|example')
+if [ -n "$java_hits" ]; then
+    echo "BLOCKED: a Java change appears to hardcode a password. Use ConfigReader.getRequired(\"<key>\") instead."
+    fail=1
+fi
+
+if [ $fail -ne 0 ]; then
+    echo "Commit aborted by .githooks/pre-commit (credential guard)."
+    exit 1
+fi
+exit 0

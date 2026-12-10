@@ -80,11 +80,35 @@ The Extent report and the email group results by role automatically, based on th
 
 ## Configuration
 
-Settings are read from `src/test/resources/config.properties`. Any key can be overridden without editing the file:
+Non-secret settings are in `src/test/resources/config.properties`. **That file contains no credentials** — secret keys are listed with empty values. A value is looked up in this order:
 
 1. JVM system property, e.g. `-Dbrowser.headless=true`
 2. Environment variable — key in upper case with dots as underscores, e.g. `EMAIL_PASSWORD`
-3. `config.properties`
+3. `config.local.properties` in the project root — **git-ignored, local runs only**
+4. `config.properties`
+
+A missing credential stops the test immediately with a message naming the key, never the value.
+
+### Credentials
+
+**Local runs:** create `config.local.properties` in the project root (it is git-ignored) with the secret keys listed empty in `config.properties`, e.g. `superadmin.email=...`, `superadmin.password=...`. Get the values from the team's password manager, never from chat or email.
+
+**Jenkins:** add these entries under *Manage Jenkins > Credentials* (the `Jenkinsfile` binds them with `withCredentials`, so they are masked in the console log):
+
+| Credential ID | Kind | Supplies |
+|---|---|---|
+| `rcs-superadmin` | Username with password | `superadmin.email` / `superadmin.password` |
+| `rcs-enterprise` | Username with password | `enterprise.email` / `enterprise.password` |
+| `rcs-reseller` | Username with password | `reseller.email` / `reseller.password` |
+| `rcs-ccs-enterprise` | Username with password | `ccs.enterprise.username` / `ccs.enterprise.password` |
+| `rcs-report-mailer` | Username with password | `email.sender` / `email.password` (SMTP app password) |
+| `rcs-ccs-users-email` | Secret text | `ccs.users.email` |
+| `rcs-ccs-users-contact` | Secret text | `ccs.users.contact` |
+| `rcs-login-fallback-otp` | Secret text | `login.fallback.otp` |
+
+The API provisioning test (`api.admin.*`, `api.provision.password`) is not in any Jenkins suite; supply those through `config.local.properties` or environment variables if you run it.
+
+**Commit guard:** run `git config core.hooksPath .githooks` once per clone. The pre-commit hook blocks commits that stage `config.local.properties`/`.env`/key files, put values into secret keys of a `.properties` file, contain any value from your `config.local.properties`, or hardcode a password in Java.
 
 | Key | Purpose |
 |---|---|
@@ -95,8 +119,6 @@ Settings are read from `src/test/resources/config.properties`. Any key can be ov
 | `browser.headless` | `true` for headless Chrome (Jenkins), `false` to watch the browser |
 | `email.enable`, `email.recipients` | Report email on/off and recipients (set by Jenkins parameters) |
 | `email.smtp.host`, `email.smtp.port`, `email.sender`, `email.password` | SMTP settings for the report email |
-
-> Credentials should be supplied through Jenkins credentials / environment variables rather than committed values.
 
 ---
 

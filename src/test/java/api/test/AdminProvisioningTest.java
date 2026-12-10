@@ -3,6 +3,7 @@ package api.test;
 import api.endpoints.AdminEndpoints;
 import api.payloads.AdminPayload;
 import io.restassured.RestAssured;
+import utils.ConfigReader;
 import io.restassured.response.Response;
 import org.testng.Assert;
 import org.testng.annotations.BeforeClass;
@@ -76,8 +77,8 @@ public class AdminProvisioningTest extends ApiBaseTest {
     @Test(priority = 1, description = "QA-TC-01: Admin Token Generation")
     public void test01_TokenCopy() {
         AdminPayload loginPayload = new AdminPayload();
-        loginPayload.setUsername("admin@smartping.io");
-        loginPayload.setPassword("REMOVED_SECRET");
+        loginPayload.setUsername(ConfigReader.getRequired("api.admin.username"));
+        loginPayload.setPassword(ConfigReader.getRequired("api.admin.password"));
 
         long startTime = System.currentTimeMillis();
         Response response = given()
@@ -123,7 +124,7 @@ public class AdminProvisioningTest extends ApiBaseTest {
         payload.setOrganizationName(organizationName);
         payload.setAccountManager("accountmanager");
         payload.setUsername("ent." + uniqueSuffix + "@smartping.ai");
-        payload.setPassword("REMOVED_SECRET");
+        payload.setPassword(ConfigReader.getRequired("api.provision.password"));
         payload.setMobileNo("9198" + (10000000 + new Random().nextInt(89999999)));
         payload.setCountry("India");
         payload.setMaxSvProfiles(3);
@@ -179,7 +180,7 @@ public class AdminProvisioningTest extends ApiBaseTest {
         payload.setOrganizationName("Reseller Org " + uniqueSuffix);
         payload.setAccountManager("accountmanager");
         payload.setUsername("res." + uniqueSuffix + "@smartping.ai");
-        payload.setPassword("REMOVED_SECRET");
+        payload.setPassword(ConfigReader.getRequired("api.provision.password"));
         payload.setMobileNo("9198" + (10000000 + new Random().nextInt(89999999)));
         payload.setCountry("India");
         payload.setMaxSvProfiles(3);

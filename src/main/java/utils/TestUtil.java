@@ -26,7 +26,7 @@ public class TestUtil {
 
     /**
      * Builds a plus-alias of {@code email} with a 6-digit random tag, e.g.
-     * sonu.bhagat+123@altiquence.com -> sonu.bhagat+009212@altiquence.com (any existing +tag is replaced).
+     * qa.user@example.com -> qa.user+123456@example.com (any existing +tag is replaced).
      */
     public static String getUniqueAliasEmail(String email) {
         String[] parts = email.split("@", 2);

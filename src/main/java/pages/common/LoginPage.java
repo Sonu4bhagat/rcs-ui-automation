@@ -103,7 +103,7 @@ public class LoginPage {
             String otp = utils.EmailReader.getOTPFromEmail(email, password);
             if (otp == null) {
                 System.out.println("[WARN] Failed to fetch OTP from email. Trying default test OTP.");
-                otp = "REMOVED_SECRET";
+                otp = utils.ConfigReader.getRequired("login.fallback.otp");
             }
             enterOTP(otp);
             clickVerifyButton();
@@ -239,8 +239,8 @@ public class LoginPage {
 
     public void loginWithEnterpriseCredentials() {
         ExtentReportManager.logStep("Login with Enterprise credentials");
-        String username = ConfigReader.get("enterprise.email");
-        String password = ConfigReader.get("enterprise.password");
+        String username = ConfigReader.getRequired("enterprise.email");
+        String password = ConfigReader.getRequired("enterprise.password");
 
         enterUsername(username);
         enterPassword(password);
@@ -302,8 +302,8 @@ public class LoginPage {
     }
 
     public void loginWithEnterpriseMaxServices() {
-        String username = ConfigReader.get("enterprise.email");
-        String password = ConfigReader.get("enterprise.password");
+        String username = ConfigReader.getRequired("enterprise.email");
+        String password = ConfigReader.getRequired("enterprise.password");
 
         enterUsername(username);
         enterPassword(password);
@@ -321,8 +321,8 @@ public class LoginPage {
 
     public void loginWithSuperAdminCredentials() {
         ExtentReportManager.logStep("Login with SuperAdmin credentials");
-        String username = ConfigReader.get("superadmin.email");
-        String password = ConfigReader.get("superadmin.password");
+        String username = ConfigReader.getRequired("superadmin.email");
+        String password = ConfigReader.getRequired("superadmin.password");
 
         enterUsername(username);
         enterPassword(password);
@@ -339,8 +339,8 @@ public class LoginPage {
 
     public void loginWithResellerCredentials() {
         ExtentReportManager.logStep("Login with Reseller credentials");
-        String username = ConfigReader.get("reseller.email");
-        String password = ConfigReader.get("reseller.password");
+        String username = ConfigReader.getRequired("reseller.email");
+        String password = ConfigReader.getRequired("reseller.password");
 
         enterUsername(username);
         enterPassword(password);

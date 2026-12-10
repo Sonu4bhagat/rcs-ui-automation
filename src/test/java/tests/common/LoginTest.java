@@ -55,7 +55,7 @@ public class LoginTest extends BaseTest {
         System.out.println("Step 5: Login with Username only");
         login.openFreshLoginForm(ConfigReader.get("url"));
 
-        login.enterUsername("sonu.bhagat+3@altiquence.com");
+        login.enterUsername(ConfigReader.getRequired("superadmin.email"));
         login.clickLoginButton();
 
         String passwordError = login.getPasswordRequiredMessage();

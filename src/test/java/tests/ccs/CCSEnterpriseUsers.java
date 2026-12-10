@@ -159,7 +159,7 @@ public class CCSEnterpriseUsers extends CCSBaseTest {
 
     // ==================== Scenario 7: Contact Number ====================
 
-    @Test(priority = 8, description = "CCS-B-07: Supplied contact number 790319091 is entered and rejected (10 digits required)", dependsOnMethods = "testNameFieldValidation", alwaysRun = true)
+    @Test(priority = 8, description = "CCS-B-07: Supplied contact number (ccs.users.contact) is entered and rejected (10 digits required)", dependsOnMethods = "testNameFieldValidation", alwaysRun = true)
     public void testSuppliedContactNumber() {
         String suppliedNumber = ConfigReader.get("ccs.users.contact");
         usersPage.enterContactNumber(suppliedNumber);

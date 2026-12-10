@@ -139,8 +139,23 @@ ${suiteFiles}    </suite-files>
                         currentBuild.description = testScope
                         echo "Running: ${testScope} (Headless: ${params.HEADLESS})"
                         // TEST_SCOPE is read by the report email ("Test Scope" line)
+                        // Credentials come only from the Jenkins Credentials store (Manage Jenkins > Credentials).
+                        // They are exposed to Maven as environment variables named after the config key
+                        // (superadmin.password -> SUPERADMIN_PASSWORD, read by utils.ConfigReader), never as
+                        // -D arguments, so they do not appear on the command line, and Jenkins masks them in the log.
                         withEnv(["TEST_SCOPE=${testScope}"]) {
-                            bat "mvn test ${mvnTarget} ${commonArgs}"
+                            withCredentials([
+                                usernamePassword(credentialsId: 'rcs-superadmin',      usernameVariable: 'SUPERADMIN_EMAIL',        passwordVariable: 'SUPERADMIN_PASSWORD'),
+                                usernamePassword(credentialsId: 'rcs-enterprise',      usernameVariable: 'ENTERPRISE_EMAIL',        passwordVariable: 'ENTERPRISE_PASSWORD'),
+                                usernamePassword(credentialsId: 'rcs-reseller',        usernameVariable: 'RESELLER_EMAIL',          passwordVariable: 'RESELLER_PASSWORD'),
+                                usernamePassword(credentialsId: 'rcs-ccs-enterprise',  usernameVariable: 'CCS_ENTERPRISE_USERNAME', passwordVariable: 'CCS_ENTERPRISE_PASSWORD'),
+                                usernamePassword(credentialsId: 'rcs-report-mailer',   usernameVariable: 'EMAIL_SENDER',            passwordVariable: 'EMAIL_PASSWORD'),
+                                string(credentialsId: 'rcs-ccs-users-email',   variable: 'CCS_USERS_EMAIL'),
+                                string(credentialsId: 'rcs-ccs-users-contact', variable: 'CCS_USERS_CONTACT'),
+                                string(credentialsId: 'rcs-login-fallback-otp', variable: 'LOGIN_FALLBACK_OTP')
+                            ]) {
+                                bat "mvn test ${mvnTarget} ${commonArgs}"
+                            }
                         }
                         testsCompleted = true
                     }

@@ -18,10 +18,10 @@ public enum CCSUser {
     }
 
     public String getUsername() {
-        return ConfigReader.get(usernameKey);
+        return ConfigReader.getRequired(usernameKey);
     }
 
     public String getPassword() {
-        return ConfigReader.get(passwordKey);
+        return ConfigReader.getRequired(passwordKey);
     }
 }
