@@ -68,7 +68,7 @@ public class LoginTest extends BaseTest {
         System.out.println("Step 6: Login with Password only");
         login.openFreshLoginForm(ConfigReader.get("url"));
 
-        login.enterPassword("REMOVED_SECRET");
+        login.enterPassword("Dummy@Pass1");
         login.clickLoginButton();
 
         String emailError = login.getEmailRequiredMessage();
