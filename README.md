@@ -91,7 +91,7 @@ A missing credential stops the test immediately with a message naming the key, n
 
 ### Credentials
 
-**Local runs:** create `config.local.properties` in the project root (it is git-ignored) with the secret keys listed empty in `config.properties`, e.g. `superadmin.email=...`, `superadmin.password=...`. Get the values from the team's password manager, never from chat or email.
+**Local runs:** copy `config.local.properties.example` to `config.local.properties` in the project root (it is git-ignored) and fill in the values. Get them from the team vault, never from chat or email. Run tests from the project root (Maven and IDEs do this by default).
 
 **Jenkins:** add these entries under *Manage Jenkins > Credentials* (the `Jenkinsfile` binds them with `withCredentials`, so they are masked in the console log):
 

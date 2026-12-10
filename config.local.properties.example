@@ -1,0 +1,29 @@
+# TEMPLATE - copy this file to "config.local.properties" (same folder, project root) and fill in the values.
+# config.local.properties is git-ignored and must never be committed. Get the values from the team vault,
+# never from chat or email. Jenkins does not use this file; it uses Jenkins Credentials (see README).
+
+# Portal test accounts (staging)
+superadmin.email=
+superadmin.password=
+enterprise.email=
+enterprise.password=
+reseller.email=
+reseller.password=
+
+# Report email sender (SMTP app password)
+email.sender=
+email.password=
+
+# CCS project
+ccs.enterprise.username=
+ccs.enterprise.password=
+ccs.users.email=
+ccs.users.contact=
+
+# OTP used only when the OTP mail cannot be read (test environments only)
+login.fallback.otp=
+
+# Only needed to run the API provisioning test (tests/api)
+api.admin.username=
+api.admin.password=
+api.provision.password=
