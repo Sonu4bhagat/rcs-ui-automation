@@ -143,17 +143,31 @@ ${suiteFiles}    </suite-files>
                         // They are exposed to Maven as environment variables named after the config key
                         // (superadmin.password -> SUPERADMIN_PASSWORD, read by utils.ConfigReader), never as
                         // -D arguments, so they do not appear on the command line, and Jenkins masks them in the log.
+                        // Required: the build stops if any of these is missing (all logins depend on them)
+                        def credentialBindings = [
+                            usernamePassword(credentialsId: 'superadmin',     usernameVariable: 'SUPERADMIN_EMAIL',        passwordVariable: 'SUPERADMIN_PASSWORD'),
+                            usernamePassword(credentialsId: 'enterprise',     usernameVariable: 'ENTERPRISE_EMAIL',        passwordVariable: 'ENTERPRISE_PASSWORD'),
+                            usernamePassword(credentialsId: 'reseller',       usernameVariable: 'RESELLER_EMAIL',          passwordVariable: 'RESELLER_PASSWORD'),
+                            usernamePassword(credentialsId: 'CCS_enterprise', usernameVariable: 'CCS_ENTERPRISE_USERNAME', passwordVariable: 'CCS_ENTERPRISE_PASSWORD'),
+                            usernamePassword(credentialsId: 'email_sender',   usernameVariable: 'EMAIL_SENDER',            passwordVariable: 'EMAIL_PASSWORD')
+                        ]
+                        // Optional (Secret text): used only by some tests, so a missing one is reported, not fatal
+                        def optionalSecrets = [
+                            [id: 'ccs_users_email',    variable: 'CCS_USERS_EMAIL',    usedBy: 'CCS Add-User tests'],
+                            [id: 'ccs_users_contact',  variable: 'CCS_USERS_CONTACT',  usedBy: 'CCS contact-number test'],
+                            [id: 'login_fallback_otp', variable: 'LOGIN_FALLBACK_OTP', usedBy: 'login when the OTP email cannot be read']
+                        ]
+                        for (secret in optionalSecrets) {
+                            try {
+                                withCredentials([string(credentialsId: secret.id, variable: secret.variable)]) { }
+                                credentialBindings << string(credentialsId: secret.id, variable: secret.variable)
+                            } catch (err) {
+                                echo "WARNING: optional credential '${secret.id}' not found in Jenkins - ${secret.usedBy} may fail. Add it as 'Secret text' under Manage Jenkins > Credentials > System > Global."
+                            }
+                        }
+
                         withEnv(["TEST_SCOPE=${testScope}"]) {
-                            withCredentials([
-                                usernamePassword(credentialsId: 'superadmin',          usernameVariable: 'SUPERADMIN_EMAIL',        passwordVariable: 'SUPERADMIN_PASSWORD'),
-                                usernamePassword(credentialsId: 'enterprise',          usernameVariable: 'ENTERPRISE_EMAIL',        passwordVariable: 'ENTERPRISE_PASSWORD'),
-                                usernamePassword(credentialsId: 'reseller',            usernameVariable: 'RESELLER_EMAIL',          passwordVariable: 'RESELLER_PASSWORD'),
-                                usernamePassword(credentialsId: 'CCS_enterprise',      usernameVariable: 'CCS_ENTERPRISE_USERNAME', passwordVariable: 'CCS_ENTERPRISE_PASSWORD'),
-                                usernamePassword(credentialsId: 'email_sender',        usernameVariable: 'EMAIL_SENDER',            passwordVariable: 'EMAIL_PASSWORD'),
-                                string(credentialsId: 'ccs_users_email',     variable: 'CCS_USERS_EMAIL'),
-                                string(credentialsId: 'ccs_users_contact',   variable: 'CCS_USERS_CONTACT'),
-                                string(credentialsId: 'login_fallback_otp',   variable: 'LOGIN_FALLBACK_OTP')
-                            ]) {
+                            withCredentials(credentialBindings) {
                                 bat "mvn test ${mvnTarget} ${commonArgs}"
                             }
                         }
