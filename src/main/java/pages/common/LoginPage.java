@@ -21,11 +21,17 @@ public class LoginPage {
         // Use longer timeout in headless mode for CI/CD stability
         int timeout = base.DriverFactory.isHeadlessModeEnabled() ? HEADLESS_TIMEOUT : DEFAULT_TIMEOUT;
         wait = new WebDriverWait(driver, Duration.ofSeconds(timeout));
+        loginFormWait = new WebDriverWait(driver, Duration.ofSeconds(LOGIN_FORM_TIMEOUT));
     }
+
+    // A fresh load of the staging Vault login page stays blank for 25-40s before the form renders,
+    // so waits for the login form get more time than the general page waits.
+    private static final int LOGIN_FORM_TIMEOUT = 90;
+    private final WebDriverWait loginFormWait;
 
     public void enterUsername(String email) {
         ExtentReportManager.logStep("Enter username: " + email);
-        wait.until(ExpectedConditions.visibilityOfElementLocated(LoginPageLocators.EMAIL_INPUT)).sendKeys(email);
+        loginFormWait.until(ExpectedConditions.visibilityOfElementLocated(LoginPageLocators.EMAIL_INPUT)).sendKeys(email);
     }
 
     public void enterPassword(String password) {
@@ -282,6 +288,13 @@ public class LoginPage {
 
         handleOTP(username, password);
 
+        // Staging can keep the Login button spinning for a minute before it answers - wait for it to leave /login
+        try {
+            loginFormWait.until(d -> !d.getCurrentUrl().contains("/login"));
+        } catch (TimeoutException e) {
+            System.out.println("[WARN] Still on the login page " + LOGIN_FORM_TIMEOUT + "s after submitting the CCS login");
+        }
+
         // The CCS account opens on the wallet selection screen ("CCS Unified Wallet")
         try {
             WebDriverWait shortWait = new WebDriverWait(driver, Duration.ofSeconds(5));
@@ -379,7 +392,7 @@ public class LoginPage {
     public void openFreshLoginForm(String loginUrl) {
         driver.get(loginUrl);
         for (By field : new By[] { LoginPageLocators.EMAIL_INPUT, LoginPageLocators.PASSWORD_INPUT }) {
-            WebElement input = wait.until(ExpectedConditions.visibilityOfElementLocated(field));
+            WebElement input = loginFormWait.until(ExpectedConditions.visibilityOfElementLocated(field));
             input.sendKeys(Keys.chord(Keys.CONTROL, "a"), Keys.DELETE);
         }
         for (WebElement close : driver.findElements(LoginPageLocators.ALERT_CLOSE_BUTTON)) {
@@ -501,7 +514,7 @@ public class LoginPage {
             }
 
             // Verify return to login page
-            wait.until(ExpectedConditions.visibilityOfElementLocated(LoginPageLocators.EMAIL_INPUT));
+            loginFormWait.until(ExpectedConditions.visibilityOfElementLocated(LoginPageLocators.EMAIL_INPUT));
             System.out.println("[INFO] Logout successful.");
 
         } catch (Exception e) {

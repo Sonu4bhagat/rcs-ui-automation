@@ -47,6 +47,15 @@ public class CCSUsersPageLocators {
                 return By.xpath("//table//tbody/tr[" + rowIndex + "]//ul[contains(@class, 'dropdown-menu')]//a[contains(@class, 'dropdown-item')]");
         }
 
+        // Password column: an eye icon (title="View") reveals the password in span.eye-password
+        public static By getRowPasswordViewIcon(int rowIndex) {
+                return By.xpath("//table//tbody/tr[" + rowIndex + "]//i[@title='View']");
+        }
+
+        public static By getRowPasswordText(int rowIndex) {
+                return By.xpath("//table//tbody/tr[" + rowIndex + "]//span[contains(@class, 'eye-password')]");
+        }
+
         public static By getRowAction(int rowIndex, String action) {
                 return By.xpath("//table//tbody/tr[" + rowIndex + "]//a[contains(@class, 'dropdown-item') and normalize-space()='" + action + "']");
         }

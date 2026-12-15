@@ -240,8 +240,29 @@ public class ResellerDashboardUserManagementPage {
         clickAndWait(ResellerDashboardUserManagementPageLocators.PROFILE_TAB);
     }
 
+    /**
+     * Clicks the Roles tab and waits for the /roles route. If the click lands while the
+     * customer page is still settling it can be lost (seen live: URL stayed on
+     * .../customer-wallets), so retry once with a JS click.
+     */
     public void clickRolesTab() {
-        clickAndWait(ResellerDashboardUserManagementPageLocators.ROLES_TAB);
+        for (int attempt = 1; attempt <= 2; attempt++) {
+            if (attempt == 1) {
+                clickAndWait(ResellerDashboardUserManagementPageLocators.ROLES_TAB);
+            } else {
+                WebElement tab = wait.until(ExpectedConditions.elementToBeClickable(
+                        ResellerDashboardUserManagementPageLocators.ROLES_TAB));
+                ((JavascriptExecutor) driver).executeScript("arguments[0].click();", tab);
+            }
+            try {
+                new WebDriverWait(driver, Duration.ofSeconds(10))
+                        .until(ExpectedConditions.urlContains("/roles"));
+                return;
+            } catch (TimeoutException e) {
+                System.out.println("Roles tab click did not navigate (attempt " + attempt + "), URL: "
+                        + driver.getCurrentUrl());
+            }
+        }
     }
 
     public boolean isAddWalletButtonVisible() {
@@ -426,7 +447,8 @@ public class ResellerDashboardUserManagementPage {
     }
 
     public boolean isOverviewPanelVisible() {
-        return isElementVisible(ResellerDashboardUserManagementPageLocators.OVERVIEW_PANEL_HEADER);
+        // The drawer slides in, so allow it time to appear.
+        return waitUntilVisible(ResellerDashboardUserManagementPageLocators.OVERVIEW_PANEL_HEADER);
     }
 
     // ==================== Utility ====================

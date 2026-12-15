@@ -9,12 +9,15 @@ def testScope = ''
 def SUITES_DIR = 'src/test/resources/suites'
 
 // Tick-box parameter -> TestNG suite file in SUITES_DIR (one folder per user role under src/test/java/tests)
+// inAll: false keeps a group out of ALL_TESTS (it runs only when its own box is ticked).
+// RCS is out of ALL_TESTS until the staging Enterprise login has an Active RCS service account - set it to true then.
 def TEST_GROUPS = [
-    [param: 'COMMON',      name: 'Common',      file: 'common.xml'],
-    [param: 'ENTERPRISE',  name: 'Enterprise',  file: 'enterprise.xml'],
-    [param: 'RESELLER',    name: 'Reseller',    file: 'reseller.xml'],
-    [param: 'SUPER_ADMIN', name: 'Super Admin', file: 'superadmin.xml'],
-    [param: 'CCS',         name: 'CCS',         file: 'ccs.xml']
+    [param: 'COMMON',      name: 'Common',      file: 'common.xml',     inAll: true],
+    [param: 'ENTERPRISE',  name: 'Enterprise',  file: 'enterprise.xml', inAll: true],
+    [param: 'RESELLER',    name: 'Reseller',    file: 'reseller.xml',   inAll: true],
+    [param: 'SUPER_ADMIN', name: 'Super Admin', file: 'superadmin.xml', inAll: true],
+    [param: 'CCS',         name: 'CCS',         file: 'ccs.xml',        inAll: true],
+    [param: 'RCS',         name: 'RCS',         file: 'rcs.xml',        inAll: false]
 ]
 
 pipeline {
@@ -34,6 +37,7 @@ pipeline {
         booleanParam(name: 'RESELLER',    defaultValue: false, description: 'Reseller portal tests (tests/reseller)')
         booleanParam(name: 'SUPER_ADMIN', defaultValue: false, description: 'Super Admin portal tests (tests/superadmin)')
         booleanParam(name: 'CCS',         defaultValue: false, description: 'CCS project tests - CCS Enterprise login, SSO to CCS-Live, Users management, Call Flow / Queue (tests/ccs)')
+        booleanParam(name: 'RCS',         defaultValue: false, description: 'RCS project tests - Enterprise login, SSO to the RCS portal, Assistant flow, Assistant list, Media Library (tests/rcs). Uses the Enterprise account, so it runs after the Enterprise suite. Not part of ALL_TESTS yet.')
         string(name: 'TEST_CLASS', defaultValue: '',
                description: 'Optional - run only specific class(es) instead of the boxes above. e.g. LoginTest  |  LoginTest,SuperAdminDashboardTest  |  LoginTest#testSuperAdminLogin. Leave empty to use the boxes. If nothing is ticked and this is empty, ALL tests run.')
         booleanParam(name: 'HEADLESS', defaultValue: true, description: 'Run browser in headless mode')
@@ -103,7 +107,14 @@ pipeline {
                             def allTests = params.ALL_TESTS || selected.isEmpty()
                             if (allTests) {
                                 // Same group files as ticking every box, so "all" runs the roles in parallel too
-                                selected = TEST_GROUPS
+                                // (groups with inAll: false are left out unless their own box is ticked)
+                                def all = []
+                                for (group in TEST_GROUPS) {
+                                    if (group.inAll || params[group.param]) {
+                                        all << group
+                                    }
+                                }
+                                selected = all
                             }
 
                             if (selected.size() == 1) {
@@ -112,7 +123,8 @@ pipeline {
                             } else {
                                 // Several groups: one parent suite over the groups' suite files, so the build
                                 // produces a single report and a single email. utils.RoleSuitesInParallel runs
-                                // the role suites (one account each) at the same time and Common on its own.
+                                // the role suites (one account each) at the same time, then RCS (shares the
+                                // Enterprise account), then Common on its own.
                                 def names = []
                                 def suiteFiles = ''
                                 for (group in selected) {

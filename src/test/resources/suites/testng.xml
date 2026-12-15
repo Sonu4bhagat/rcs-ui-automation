@@ -61,27 +61,9 @@
             <class name="tests.enterprise.EnterpriseControlCenterTabTest"/>
         </classes>
     </test>
-    <!-- Excluded from Jenkins runs - uncomment to run them again
-    <test name="Enterprise RCS Assistant Flow" preserve-order="true">
-        <classes>
-            <class name="tests.enterprise.EnterpriseRCSAssistantFlowTest"/>
-        </classes>
-    </test>
+    <!-- RCS project tests (RCS Assistant flow, Assistant list, Media Library) are in rcs.xml / tests/rcs,
+         like the CCS project tests in ccs.xml -->
 
-    
-    <test name="Enterprise Assistant List CA" preserve-order="true">
-        <classes>
-            <class name="tests.enterprise.AssistantListTestCA"/>
-        </classes>
-    </test>
-
-    <test name="Media Library" preserve-order="true">
-        <classes>
-            <class name="tests.enterprise.MediaLibraryTest"/>
-        </classes>
-    </test>
-    -->
-    
     <!-- ===== SUPER ADMIN : tests/superadmin ===== -->
     <test name="Super Admin Customer Org" preserve-order="true">
         <classes>

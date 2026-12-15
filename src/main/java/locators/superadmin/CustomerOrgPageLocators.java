@@ -54,8 +54,23 @@ public class CustomerOrgPageLocators {
         public static final By PROFILE_SEARCH_FIELD = By.xpath(
                         "//input[contains(@placeholder, 'Search') or contains(@placeholder, 'search')]");
 
-        // Filter button has ID="serviceAccountsDropDown" and text "Filters"
-        public static final By PROFILE_FILTER_BUTTON = By.id("serviceAccountsDropDown");
+        // Filters button: id is now "teamMembersFilterDropdown" (was "serviceAccountsDropDown").
+        // Its panel (div.dropdown-menu.show) has Status radios (#statusAll/#statusActive/
+        // #statusInactive), Role/Wallets/Services ng-selects and an Apply button.
+        public static final By PROFILE_FILTER_BUTTON = By.xpath(
+                        "//button[@id='teamMembersFilterDropdown' or @id='serviceAccountsDropDown'] | "
+                                        + "//button[normalize-space()='Filters']");
+        public static final By PROFILE_FILTER_PANEL = By.xpath(
+                        "//div[contains(@class, 'dropdown-menu') and contains(@class, 'show')]");
+        public static final By PROFILE_FILTER_STATUS_ACTIVE = By.xpath(
+                        "//div[contains(@class, 'dropdown-menu') and contains(@class, 'show')]"
+                                        + "//label[@for='statusActive' or normalize-space()='Active']");
+        public static final By PROFILE_FILTER_STATUS_ALL = By.xpath(
+                        "//div[contains(@class, 'dropdown-menu') and contains(@class, 'show')]"
+                                        + "//label[@for='statusAll' or normalize-space()='All']");
+        public static final By PROFILE_FILTER_PANEL_APPLY = By.xpath(
+                        "//div[contains(@class, 'dropdown-menu') and contains(@class, 'show')]"
+                                        + "//button[normalize-space()='Apply']");
         public static final By PROFILE_FILTER_DROPDOWN = By.xpath(
                         "//mat-select | //select");
         public static final By PROFILE_FILTER_APPLY_BUTTON = By.xpath(

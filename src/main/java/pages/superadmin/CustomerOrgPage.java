@@ -87,6 +87,30 @@ public class CustomerOrgPage {
         return headers.stream().map(h -> h.getText().trim()).filter(t -> !t.isEmpty()).toList();
     }
 
+    // Current Customer Org headers: [SV Customer ID, Customer ID, Organisation Name, Org Level,
+    // RM, AM, Status, White Label, Wallets, Type, Created On]. Columns have been added over
+    // time (White Label, then RM/AM), which broke fixed td positions, so look them up by header.
+    private static final int WALLETS_COLUMN_FALLBACK = 9;
+    private static final int TYPE_COLUMN_FALLBACK = 10;
+
+    /**
+     * 1-based position of the table column whose header text equals {@code headerText}
+     * (case-insensitive), or {@code fallback} if the header isn't found.
+     */
+    private int columnIndexOf(String headerText, int fallback) {
+        try {
+            List<WebElement> headers = driver.findElements(By.xpath("//table//thead//th"));
+            for (int i = 0; i < headers.size(); i++) {
+                if (headers.get(i).getText().trim().equalsIgnoreCase(headerText)) {
+                    return i + 1;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        System.out.println("Header '" + headerText + "' not found; using column " + fallback);
+        return fallback;
+    }
+
     public void navigateToTab(By tabLocator) {
         System.out.println("Switching to tab: " + tabLocator.toString());
         wait.until(ExpectedConditions.elementToBeClickable(tabLocator)).click();
@@ -130,11 +154,10 @@ public class CustomerOrgPage {
         }
 
         List<WebElement> rows = driver.findElements(CustomerOrgPageLocators.TABLE_ROWS);
+        int typeCol = columnIndexOf("Type", TYPE_COLUMN_FALLBACK);
         for (WebElement row : rows) {
             try {
-                // Type is column 8 per headers: [SV Customer ID, Customer ID, Organisation
-                // Name, Org Level, Status, White Label, Wallets, Type, Created On]
-                String type = row.findElement(By.xpath(".//td[position()=8]")).getText().trim();
+                String type = row.findElement(By.xpath(".//td[position()=" + typeCol + "]")).getText().trim();
                 if (type.equalsIgnoreCase("Reseller")) {
                     System.out.println("Found Reseller row. Clicking redirect-to-overview button...");
                     WebElement redirectBtn = row.findElement(CustomerOrgPageLocators.REDIRECT_TO_OVERVIEW_BUTTON);
@@ -186,11 +209,10 @@ public class CustomerOrgPage {
             List<WebElement> rows = driver.findElements(CustomerOrgPageLocators.TABLE_ROWS);
             System.out.println("[DIAGNOSTIC] " + rows.size() + " row(s) visible in Customer Org table.");
             java.util.Set<String> types = new java.util.LinkedHashSet<>();
+            int typeCol = columnIndexOf("Type", TYPE_COLUMN_FALLBACK);
             for (WebElement row : rows) {
                 try {
-                    // Type is column 8 per headers: [SV Customer ID, Customer ID, Organisation
-                    // Name, Org Level, Status, White Label, Wallets, Type, Created On]
-                    String type = row.findElement(By.xpath(".//td[position()=8]")).getText().trim();
+                    String type = row.findElement(By.xpath(".//td[position()=" + typeCol + "]")).getText().trim();
                     if (!type.isEmpty()) {
                         types.add(type);
                     }
@@ -302,12 +324,11 @@ public class CustomerOrgPage {
         System.out.println("Searching for an Enterprise with at least 1 wallet...");
         wait.until(ExpectedConditions.visibilityOfElementLocated(CustomerOrgPageLocators.TABLE_ROWS));
         List<WebElement> rows = driver.findElements(CustomerOrgPageLocators.TABLE_ROWS);
+        int walletsCol = columnIndexOf("Wallets", WALLETS_COLUMN_FALLBACK);
 
         for (WebElement row : rows) {
             try {
-                // Column 7 is 'Wallets' based on actual headers:
-                // [SV Customer ID, Customer ID, Organisation Name, Org Level, Status, White Label, Wallets, Type, Created On]
-                String walletText = row.findElement(By.xpath(".//td[position()=7]")).getText().trim();
+                String walletText = row.findElement(By.xpath(".//td[position()=" + walletsCol + "]")).getText().trim();
                 int count = Integer.parseInt(walletText.replaceAll("[^\\d]", ""));
 
                 if (count >= 1) {
@@ -869,55 +890,63 @@ public class CustomerOrgPage {
         }
     }
 
-    public void applyProfileFilters() {
-        System.out.println("Applying profile filters...");
+    /**
+     * Applies the Profile (Team Members) tab's Status = Active filter and checks the result:
+     * every listed member must show Active (an empty "no data" result is also accepted).
+     * Resets the filter to All afterwards so later tests see the full list.
+     *
+     * @return true if the filter was applied and the result matches
+     */
+    public boolean applyProfileFilters() {
+        System.out.println("Applying profile filters (Status = Active)...");
         try {
-            // Click filter button to open filter panel
-            WebElement filterBtn = wait
-                    .until(ExpectedConditions.elementToBeClickable(CustomerOrgPageLocators.PROFILE_FILTER_BUTTON));
-            filterBtn.click();
-            Thread.sleep(1000);
+            selectProfileStatusFilter(CustomerOrgPageLocators.PROFILE_FILTER_STATUS_ACTIVE);
+            System.out.println("✓ Active status selected and Apply clicked");
 
-            // Find all filter dropdowns
-            List<WebElement> dropdowns = driver.findElements(CustomerOrgPageLocators.PROFILE_FILTER_DROPDOWN);
-
-            // Select first option from each dropdown
-            for (WebElement dropdown : dropdowns) {
-                if (dropdown.isDisplayed() && dropdown.isEnabled()) {
-                    dropdown.click();
-                    Thread.sleep(500);
-
-                    // Select first available option
-                    try {
-                        WebElement firstOption = wait.until(
-                                ExpectedConditions.elementToBeClickable(By.xpath("//mat-option[1] | //option[1]")));
-                        firstOption.click();
-                        Thread.sleep(500);
-                    } catch (Exception e) {
-                        System.out.println("⚠ Could not select dropdown option");
-                    }
+            int statusCol = columnIndexOf("Status", 6);
+            List<WebElement> rows = driver.findElements(CustomerOrgPageLocators.PROFILE_TABLE_ROWS);
+            int checked = 0;
+            for (WebElement row : rows) {
+                List<WebElement> cells = row.findElements(By.xpath("./td"));
+                if (cells.size() < statusCol) {
+                    // "There is no data available" placeholder row
+                    continue;
+                }
+                String status = cells.get(statusCol - 1).getText().trim();
+                checked++;
+                if (!status.equalsIgnoreCase("Active")) {
+                    System.out.println("✗ Row shows status '" + status + "' after Active filter");
+                    return false;
                 }
             }
-
-            // Try to click Apply button if it exists (some filters auto-apply)
-            try {
-                WebElement applyBtn = wait.withTimeout(java.time.Duration.ofSeconds(3))
-                        .until(ExpectedConditions
-                                .elementToBeClickable(CustomerOrgPageLocators.PROFILE_FILTER_APPLY_BUTTON));
-                applyBtn.click();
-                System.out.println("✓ Apply button clicked");
-            } catch (Exception e) {
-                System.out.println("⚠ Apply button not found - filter may auto-apply");
-            }
-
-            System.out.println("✓ Filters applied");
-            Thread.sleep(1000);
+            System.out.println("✓ " + checked + " row(s) shown, all Active");
+            return true;
         } catch (Exception e) {
-            System.err.println("Filter application encountered issues: " + e.getMessage());
+            System.err.println("Filter application failed: " + e.getMessage());
+            return false;
         } finally {
-            // Reset wait timeout to default
-            wait.withTimeout(java.time.Duration.ofSeconds(10));
+            try {
+                selectProfileStatusFilter(CustomerOrgPageLocators.PROFILE_FILTER_STATUS_ALL);
+                System.out.println("Profile status filter reset to All");
+            } catch (Exception e) {
+                System.out.println("Could not reset Profile filter to All: " + e.getMessage());
+            }
         }
+    }
+
+    /** Opens the Profile tab's Filters panel, picks a Status option and clicks Apply. */
+    private void selectProfileStatusFilter(By statusOption) throws InterruptedException {
+        wait.until(ExpectedConditions.elementToBeClickable(CustomerOrgPageLocators.PROFILE_FILTER_BUTTON)).click();
+        wait.until(ExpectedConditions.visibilityOfElementLocated(CustomerOrgPageLocators.PROFILE_FILTER_PANEL));
+        wait.until(ExpectedConditions.elementToBeClickable(statusOption)).click();
+        wait.until(ExpectedConditions.elementToBeClickable(CustomerOrgPageLocators.PROFILE_FILTER_PANEL_APPLY)).click();
+        try {
+            new WebDriverWait(driver, Duration.ofSeconds(5)).until(
+                    ExpectedConditions.invisibilityOfElementLocated(CustomerOrgPageLocators.PROFILE_FILTER_PANEL));
+        } catch (TimeoutException ignored) {
+            // Panel may stay open; the table has still been filtered
+        }
+        Thread.sleep(1500); // let the table refresh
     }
 
     public boolean isAddNewButtonClickable() {

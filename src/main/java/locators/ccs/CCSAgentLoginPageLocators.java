@@ -8,6 +8,14 @@ import org.openqa.selenium.By;
  */
 public class CCSAgentLoginPageLocators {
 
+        // ==================== Agent sign-in (CCS-Live root URL) ====================
+        // Agents sign in themselves with their Users-tab username/password (the admin "Login" row action was removed)
+        public static final By SIGN_IN_USERNAME = By.name("username");
+        public static final By SIGN_IN_PASSWORD = By.name("password");
+        // Full-page "Loading" overlay shown while the sign-in page loads its branding; it blocks clicks
+        public static final By LOADING_OVERLAY = By.cssSelector("div.white-labeling-loading-container");
+        public static final By SIGN_IN_BUTTON = By.xpath("//button[@type='submit' or contains(translate(normalize-space(.),'LOGIN','login'),'login')]");
+
         // ==================== Agent login configuration form ====================
         public static final By LOGIN_TYPE_SELECT = By.id("login_type");
         public static final By CAMPAIGN_SELECT = By.id("select_campaign");

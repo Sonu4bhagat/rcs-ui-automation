@@ -4,6 +4,7 @@ import base.CCSBaseTest;
 import helpers.CCSTestHelper;
 import locators.ccs.CCSAgentLoginPageLocators;
 import locators.ccs.CCSUsersPageLocators;
+import org.openqa.selenium.WindowType;
 import org.testng.Assert;
 import org.testng.SkipException;
 import org.testng.annotations.BeforeClass;
@@ -20,8 +21,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * CCS Part E - Agent tab: log the Part B agent in from the Users list (row action "Login") with WebRTC and the
- * Part D campaign, and verify the Agent Live Dashboard. The test data is deleted afterwards by CCSCleanup, which
+ * CCS Part E - Agent tab: read the Part B agent's Username and Password from the Users list, sign the agent in at
+ * the CCS-Live sign-in page (new tab), choose WebRTC and the Part D campaign, and verify the Agent Live Dashboard. The test data is deleted afterwards by CCSCleanup, which
  * runs only when all tests of this class passed.
  * Starts on the CCS-Live dashboard: the class setup logs in with the CCS credentials and SSOs into CCS-Live
  * (the flow verified in Part A, reused through CCSTestHelper - not re-tested here). No user, queue or campaign is
@@ -41,6 +42,7 @@ public class CCSEnterpriseAgentTab extends CCSBaseTest {
     // Agent from Part B and campaign from Part D (null when missing)
     private String agentName;
     private String agentEmail;
+    private String agentPassword; // read from the Users tab in TC-30; never printed
     private String campaignName;
     private String adminTab;
     private int agentRow = -1;
@@ -97,28 +99,32 @@ public class CCSEnterpriseAgentTab extends CCSBaseTest {
         }
     }
 
-    // ==================== TC-30 / TC-31 / TC-32: Agent Login ====================
+    // ==================== TC-30 / TC-31 / TC-32: Agent sign-in ====================
+    // The admin "Login" row action was removed: agents now sign in themselves at the CCS-Live root URL with the
+    // Username and Password shown in the Users tab.
 
-    @Test(priority = 3, description = "TC-30: The agent's three-dot action menu opens with the Login action", dependsOnMethods = "testFindPartBAgent")
+    @Test(priority = 3, description = "TC-30: The agent's Username and Password are available in the Users tab", dependsOnMethods = "testFindPartBAgent")
     public void testOpenAgentActions() {
-        // The Action column is at the far right: the menu button is scrolled into view horizontally before clicking
-        List<String> actions = usersPage.openRowActions(agentRow);
-        System.out.println("Agent actions: " + actions);
-        Assert.assertTrue(actions.contains("Login"), "Login action missing. Actions: " + actions);
+        String username = usersPage.getCellText(agentRow, CCSUsersPageLocators.COL_USERNAME);
+        Assert.assertEquals(username, agentEmail, "Username in the Users tab");
+        agentPassword = usersPage.getRowPassword(agentRow); // credential: kept in memory only, never logged
+        Assert.assertFalse(agentPassword.isEmpty(), "Password not shown for the agent in the Users tab");
+        System.out.println("Agent credentials read from the Users tab for " + username + " (password not shown)");
     }
 
-    @Test(priority = 4, description = "TC-31: Login opens the agent login page in a new tab ('Agent Already Logged In' is confirmed with 'Yes, proceed!')", dependsOnMethods = "testOpenAgentActions")
+    @Test(priority = 4, description = "TC-31: The agent signs in at the CCS-Live sign-in page in a new tab ('Agent Already Logged In' is confirmed with 'Yes, proceed!')", dependsOnMethods = "testOpenAgentActions")
     public void testClickLoginCta() {
         Set<String> tabsBefore = new HashSet<>(driver.getWindowHandles());
-        usersPage.clickRowAction(agentRow, "Login");
-        // When the agent still has a session, the app asks "Agent Already Logged In ... proceed with SSO login?"
+        driver.switchTo().newWindow(WindowType.TAB);
+        Assert.assertEquals(driver.getWindowHandles().size(), tabsBefore.size() + 1, "A new tab should open for the agent");
+        Assert.assertTrue(agentLoginPage.openSignInPage(),
+                "Agent sign-in form not shown at " + CCSAgentLoginPage.getSignInUrl() + ". URL: " + ccsLivePage.getSafeCurrentUrl());
+        agentLoginPage.signIn(agentEmail, agentPassword);
+        // When the agent still has a session, the app may ask "Agent Already Logged In ... proceed?"
         String dialog = usersPage.confirmDialog(5);
         if (!dialog.isEmpty()) {
             ExtentReportManager.logInfo("Confirmed: " + dialog);
         }
-        List<String> newTabs = ccsLivePage.waitForNewTabs(tabsBefore);
-        Assert.assertEquals(newTabs.size(), 1, "Login should open exactly one tab");
-        driver.switchTo().window(newTabs.get(0));
     }
 
     @Test(priority = 5, description = "TC-32: The agent login page shows the login configuration form", dependsOnMethods = "testClickLoginCta")
@@ -133,13 +139,14 @@ public class CCSEnterpriseAgentTab extends CCSBaseTest {
 
     // ==================== TC-33 / TC-34 / TC-35: Configuration ====================
 
-    @Test(priority = 6, description = "TC-33: Select Type WebRTC is selected", dependsOnMethods = "testAgentLoginPage")
+    @Test(priority = 6, description = "TC-33: Select Type is pre-filled with WebRTC", dependsOnMethods = "testAgentLoginPage")
     public void testSelectWebRTC() {
         List<String> types = agentLoginPage.getLoginTypeOptions();
         Assert.assertTrue(types.stream().anyMatch(t -> t.equalsIgnoreCase(LOGIN_TYPE)), "WebRTC not offered. Offered: " + types);
-        agentLoginPage.selectLoginType(LOGIN_TYPE);
-        Assert.assertTrue(agentLoginPage.getSelectedLoginType().equalsIgnoreCase(LOGIN_TYPE),
-                "Selected type: " + agentLoginPage.getSelectedLoginType());
+        // The first field comes pre-filled with the agent's type (WebRTC) - verify it without changing it
+        String preselected = agentLoginPage.getSelectedLoginType();
+        System.out.println("Select Type pre-filled with: " + preselected);
+        Assert.assertTrue(preselected.equalsIgnoreCase(LOGIN_TYPE), "Select Type is not pre-filled with WebRTC. Shown: " + preselected);
     }
 
     @Test(priority = 7, description = "TC-34: The campaign created in Part D is selected", dependsOnMethods = "testSelectWebRTC")
@@ -149,6 +156,9 @@ public class CCSEnterpriseAgentTab extends CCSBaseTest {
         }
         List<String> campaigns = agentLoginPage.getCampaignOptions();
         System.out.println("Campaigns offered to the agent: " + campaigns);
+        Assert.assertFalse(campaigns.isEmpty(), "No campaign is offered to agent '" + agentName + "'. The agent must be in the queue"
+                + " of a Running campaign: run Part B, Part C and Part D together so the new agent, its queue and campaign are linked"
+                + " (latest Part D campaign: '" + campaignName + "')");
         Assert.assertTrue(campaigns.stream().anyMatch(c -> c.equalsIgnoreCase(campaignName)),
                 "Part D campaign '" + campaignName + "' not offered to the agent. Offered: " + campaigns);
         agentLoginPage.selectCampaign(campaignName);

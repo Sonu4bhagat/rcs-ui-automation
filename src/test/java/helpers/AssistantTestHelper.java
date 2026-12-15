@@ -2,7 +2,7 @@ package helpers;
 
 import org.openqa.selenium.WebDriver;
 import pages.common.LoginPage;
-import pages.enterprise.NavigationPage;
+import pages.rcs.NavigationPage;
 
 import java.util.Random;
 

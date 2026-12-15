@@ -1,4 +1,4 @@
-package locators.enterprise;
+package locators.rcs;
 
 import org.openqa.selenium.By;
 

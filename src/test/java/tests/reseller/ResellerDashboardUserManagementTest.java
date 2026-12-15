@@ -90,9 +90,8 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
 
         Assert.assertTrue(page.isUpdatePlanButtonPresent(1), "Update Plan button should be present on row 1");
         page.clickUpdatePlanButton(1);
-        Thread.sleep(1500);
 
-        String url = driver.getCurrentUrl();
+        String url = page.waitForUrlContaining("user-ratecard");
         System.out.println("URL after Update Plan click: " + url);
         Assert.assertTrue(url.contains("user-ratecard"), "Should redirect to Users Rate Card page. URL: " + url);
 
@@ -456,7 +455,7 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
         Thread.sleep(2000);
 
         page.clickOrganizationDetailsTab();
-        String url = driver.getCurrentUrl();
+        String url = page.waitForUrlContaining("organization-details");
         System.out.println("URL after Organizations details click: " + url);
         Assert.assertTrue(url.contains("organization-details"), "Should redirect to organization-details. URL: " + url);
 
@@ -474,7 +473,7 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
         System.out.println("=== TC18: Verify Profile Team Members List ===");
 
         page.clickProfileTab();
-        String url = driver.getCurrentUrl();
+        String url = page.waitForUrlContaining("/profile");
         System.out.println("URL after Profile click: " + url);
         Assert.assertTrue(url.contains("/profile"), "Should redirect to profile. URL: " + url);
 
@@ -560,9 +559,8 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
 
         Assert.assertTrue(page.isProfileAddNewButtonVisible(), "Add New button should be visible on Profile tab");
         page.clickProfileAddNewButton();
-        Thread.sleep(1500);
 
-        String url = driver.getCurrentUrl();
+        String url = page.waitForUrlContaining("/profile/add");
         System.out.println("URL after Profile Add New click: " + url);
         Assert.assertTrue(url.contains("/profile/add"), "Should redirect to Add Team Member page. URL: " + url);
 
@@ -618,7 +616,7 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
         Thread.sleep(2000);
 
         page.clickRolesTab();
-        String url = driver.getCurrentUrl();
+        String url = page.waitForUrlContaining("/roles");
         System.out.println("URL after Roles click: " + url);
         Assert.assertTrue(url.contains("/roles"), "Should redirect to roles. URL: " + url);
         page.waitForTableData();

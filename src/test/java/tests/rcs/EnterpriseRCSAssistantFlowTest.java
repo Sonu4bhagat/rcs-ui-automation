@@ -1,4 +1,4 @@
-package tests.enterprise;
+package tests.rcs;
 
 import base.BaseTest;
 import helpers.RCSAssistantTestHelper;
@@ -6,7 +6,7 @@ import org.testng.Assert;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 import pages.common.LoginPage;
-import pages.enterprise.RCSAssistantPage;
+import pages.rcs.RCSAssistantPage;
 import pages.enterprise.ServicesPage;
 import utils.ScreenshotUtil;
 

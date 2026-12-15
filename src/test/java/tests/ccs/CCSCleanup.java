@@ -2,7 +2,6 @@ package tests.ccs;
 
 import base.CCSBaseTest;
 import helpers.CCSTestHelper;
-import locators.ccs.CCSUsersPageLocators;
 import org.testng.Assert;
 import org.testng.SkipException;
 import org.testng.annotations.AfterClass;
@@ -16,14 +15,19 @@ import utils.ConfigReader;
 import utils.ExtentReportManager;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
- * CCS cleanup - deletes the test data created by THIS execution: the Part D campaign, the Part C queue and the
- * Part B agent, identified by the exact names / email those parts recorded (CCSTestHelper). Nothing else is deleted.
- * Runs after CCSEnterpriseAgentTab (ccs.xml order) and only when all its tests passed; set
- * -Dccs.cleanup.onFailure=true to clean up after a failed run as well (failure recovery).
- * Dependency order: campaign (uses the queue), queue (holds the agent), agent. Each deletion is verified.
+ * CCS cleanup - deletes CCS automation test data, in dependency order: campaign (uses the queue), queue (holds the
+ * agent), agent. Each deletion is verified (CCSTestHelper).
+ * <ul>
+ * <li><b>Suite run</b> (Parts B-D created records in this execution): deletes exactly those records, identified by
+ * the names / email the parts recorded. Runs after CCSEnterpriseAgentTab (ccs.xml order) and only when all its
+ * tests passed; set -Dccs.cleanup.onFailure=true to clean up after a failed run as well.</li>
+ * <li><b>Standalone run</b> (nothing created in this execution): deletes leftover automation records from earlier
+ * runs - only records matching the exact patterns the CCS tests create (see CCSTestHelper.findLeftover*).</li>
+ * </ul>
  */
 public class CCSCleanup extends CCSBaseTest {
 
@@ -35,14 +39,22 @@ public class CCSCleanup extends CCSBaseTest {
     private final Map<String, String> report = new LinkedHashMap<>();
     private boolean campaignRemoved = true;
     private boolean queueRemoved = true;
+    private boolean leftoverMode;
 
     @BeforeClass
     public void openCCSLiveDashboard() {
+        boolean createdThisRun = CCSTestHelper.getCreatedCampaignName() != null || CCSTestHelper.getCreatedQueueName() != null
+                || CCSTestHelper.getCreatedAgentEmail() != null;
+        leftoverMode = !createdThisRun;
         boolean failureRecovery = Boolean.parseBoolean(ConfigReader.get("ccs.cleanup.onFailure"));
-        if (!CCSTestHelper.isAgentTabCompleted() && !failureRecovery) {
-            report.put("Cleanup", "NOT RUN - CCSEnterpriseAgentTab did not complete successfully in this execution"
-                    + " (use -Dccs.cleanup.onFailure=true to clean up anyway)");
+        if (createdThisRun && !CCSTestHelper.isAgentTabCompleted() && !failureRecovery) {
+            report.put("Cleanup", "NOT RUN - CCSEnterpriseAgentTab did not complete successfully in this execution;"
+                    + " its test data is kept for investigation (use -Dccs.cleanup.onFailure=true to clean up anyway)");
             throw new SkipException(report.get("Cleanup"));
+        }
+        if (leftoverMode) {
+            System.out.println("[INFO] No CCS test data created in this execution - cleaning up leftover automation records");
+            ExtentReportManager.logInfo("Standalone cleanup: deleting leftover CCS automation records from earlier runs");
         }
         ccsHelper = new CCSTestHelper(driver);
         ccsLivePage = new CCSLivePage(driver);
@@ -54,34 +66,41 @@ public class CCSCleanup extends CCSBaseTest {
 
     // ==================== 1. Campaign (uses the queue) ====================
 
-    @Test(priority = 1, description = "Cleanup 1/3: Delete the campaign created by Part D in this execution")
+    @Test(priority = 1, description = "Cleanup 1/3: Delete the CCS automation campaign(s)")
     public void testDeleteCampaign() {
+        CCSCampaignPage campaignPage = new CCSCampaignPage(driver);
+        campaignPage.openCampaignTab();
+        if (leftoverMode) {
+            campaignRemoved = recordLeftovers("Campaign", ccsHelper.deleteLeftovers(
+                    () -> ccsHelper.findLeftoverCampaigns(campaignPage), name -> ccsHelper.deleteCampaignVerified(campaignPage, name)));
+            Assert.assertTrue(campaignRemoved, "Leftover campaigns not deleted - see the cleanup report");
+            return;
+        }
         String name = CCSTestHelper.getCreatedCampaignName();
         if (name == null) {
             report.put("Campaign", "SKIPPED - none created in this execution");
             throw new SkipException("No campaign was created by Part D in this execution - nothing to delete");
         }
         campaignRemoved = false;
-        CCSCampaignPage campaignPage = new CCSCampaignPage(driver);
-        campaignPage.openCampaignTab();
-        String messages = campaignPage.deleteCampaign(name);
-        System.out.println("Delete campaign " + name + ": " + messages);
-        // The Campaign list keeps showing a deleted campaign until the page is reloaded - reload before each check
-        int stillListed = ccsHelper.waitUntilNotListed(() -> {
-            ccsLivePage.refresh();
-            campaignPage.waitForCampaignList();
-            return campaignPage.searchCampaignsByName(name);
-        }, 60);
-        report.put("Campaign " + name, stillListed == 0 ? "DELETED" : "NOT DELETED - still listed (" + messages + ")");
-        Assert.assertEquals(stillListed, 0, "Campaign still listed after delete: " + name + " (" + messages + ")");
+        String outcome = ccsHelper.deleteCampaignVerified(campaignPage, name);
+        report.put("Campaign " + name, outcome);
+        Assert.assertEquals(outcome, CCSTestHelper.DELETED, "Campaign " + name);
         campaignRemoved = true;
-        ExtentReportManager.logPass("Deleted campaign " + name);
     }
 
     // ==================== 2. Queue (holds the agent) ====================
 
-    @Test(priority = 2, description = "Cleanup 2/3: Delete the queue created by Part C in this execution", dependsOnMethods = "testDeleteCampaign", alwaysRun = true)
+    @Test(priority = 2, description = "Cleanup 2/3: Delete the CCS automation queue(s)", dependsOnMethods = "testDeleteCampaign", alwaysRun = true)
     public void testDeleteQueue() {
+        CCSQueuePage queuePage = new CCSQueuePage(driver);
+        if (leftoverMode) {
+            queuePage.openCallFlow();
+            queuePage.openQueueTab();
+            queueRemoved = recordLeftovers("Queue", ccsHelper.deleteLeftovers(
+                    () -> ccsHelper.findLeftoverQueues(queuePage), name -> ccsHelper.deleteQueueVerified(queuePage, name)));
+            Assert.assertTrue(queueRemoved, "Leftover queues not deleted (a campaign may still use them) - see the cleanup report");
+            return;
+        }
         String name = CCSTestHelper.getCreatedQueueName();
         if (name == null) {
             report.put("Queue", "SKIPPED - none created in this execution");
@@ -93,22 +112,30 @@ public class CCSCleanup extends CCSBaseTest {
             throw new SkipException("Queue " + name + " kept: the campaign using it could not be deleted");
         }
         queueRemoved = false;
-        CCSQueuePage queuePage = new CCSQueuePage(driver);
         queuePage.openCallFlow();
         queuePage.openQueueTab();
-        String messages = queuePage.deleteQueue(name);
-        System.out.println("Delete queue " + name + ": " + messages);
-        int stillListed = ccsHelper.waitUntilNotListed(() -> queuePage.searchQueuesByName(name), 20);
-        report.put("Queue " + name, stillListed == 0 ? "DELETED" : "NOT DELETED - still listed (" + messages + ")");
-        Assert.assertEquals(stillListed, 0, "Queue still listed after delete: " + name + " (" + messages + ")");
+        String outcome = ccsHelper.deleteQueueVerified(queuePage, name);
+        report.put("Queue " + name, outcome);
+        Assert.assertEquals(outcome, CCSTestHelper.DELETED, "Queue " + name);
         queueRemoved = true;
-        ExtentReportManager.logPass("Deleted queue " + name);
     }
 
     // ==================== 3. Agent ====================
 
-    @Test(priority = 3, description = "Cleanup 3/3: Delete the agent created by Part B in this execution", dependsOnMethods = "testDeleteQueue", alwaysRun = true)
+    @Test(priority = 3, description = "Cleanup 3/3: Delete the CCS automation agent(s)", dependsOnMethods = "testDeleteQueue", alwaysRun = true)
     public void testDeleteAgent() {
+        if (leftoverMode) {
+            String automationEmail = ConfigReader.get("ccs.users.email");
+            if (automationEmail == null || !automationEmail.contains("@")) {
+                report.put("Agents", "SKIPPED - ccs.users.email is not configured, so automation agents cannot be identified");
+                throw new SkipException(report.get("Agents"));
+            }
+            usersPage.openUsersTab();
+            boolean removed = recordLeftovers("Agent", ccsHelper.deleteLeftovers(
+                    () -> ccsHelper.findLeftoverAgents(usersPage, automationEmail), email -> ccsHelper.deleteAgentVerified(usersPage, email)));
+            Assert.assertTrue(removed, "Leftover agents not deleted (a queue may still hold them) - see the cleanup report");
+            return;
+        }
         String email = CCSTestHelper.getCreatedAgentEmail();
         if (email == null) {
             report.put("Agent", "SKIPPED - none created in this execution");
@@ -119,19 +146,21 @@ public class CCSCleanup extends CCSBaseTest {
             throw new SkipException("Agent " + email + " kept: the queue holding it could not be deleted");
         }
         usersPage.openUsersTab();
-        int rows = usersPage.searchUsers(CCSUsersPageLocators.SEARCH_BY_USER_NAME, email);
-        Assert.assertEquals(rows, 1, "Expected exactly one user " + email);
-        String deleted = usersPage.deleteUserAtRow(1);
-        Assert.assertEquals(deleted, email, "Deleted a different user");
-        usersPage.clearSearch();
-        int stillListed = ccsHelper.waitUntilNotListed(() -> usersPage.searchUsers(CCSUsersPageLocators.SEARCH_BY_USER_NAME, email), 20);
-        usersPage.clearSearch();
-        report.put("Agent " + email, stillListed == 0 ? "DELETED" : "NOT DELETED - still listed");
-        Assert.assertEquals(stillListed, 0, "Agent still listed after delete: " + email);
-        ExtentReportManager.logPass("Deleted agent " + email);
+        String outcome = ccsHelper.deleteAgentVerified(usersPage, email);
+        report.put("Agent " + email, outcome);
+        Assert.assertEquals(outcome, CCSTestHelper.DELETED, "Agent " + email);
     }
 
     // ==================== Report ====================
+
+    /** Adds the leftover outcomes of one record type to the report; true when every leftover was deleted. */
+    private boolean recordLeftovers(String type, Map<String, String> outcomes) {
+        if (outcomes.isEmpty()) {
+            report.put(type + "s", "NONE - no leftover automation " + type.toLowerCase() + " found");
+        }
+        outcomes.forEach((record, outcome) -> report.put(type + " " + record, outcome));
+        return outcomes.values().stream().allMatch(CCSTestHelper.DELETED::equals);
+    }
 
     @AfterClass(alwaysRun = true)
     public void printCleanupReport() {
@@ -145,8 +174,9 @@ public class CCSCleanup extends CCSBaseTest {
 
     /** Closes the Agent Live Dashboard tab(s) Part E opened and returns to the CCS-Live admin tab. */
     private void closeAgentTabs(String ccsTab) {
+        List<String> handles = new java.util.ArrayList<>(driver.getWindowHandles());
         try {
-            for (String handle : driver.getWindowHandles()) {
+            for (String handle : handles) {
                 if (!handle.equals(ccsTab) && driver.switchTo().window(handle).getCurrentUrl().contains("/agent/")) {
                     driver.close();
                 }

@@ -13,8 +13,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Page Object for the CCS-Live agent login configuration form (Select Type, Select Campaign, Submit), opened in a
- * new tab by the Users row action "Login", and the Agent Live Dashboard (/agent/live-new) it leads to.
+ * Page Object for the CCS-Live agent sign-in page (the application root, Username/Password), the agent login
+ * configuration form shown after signing in (Select Type, Select Campaign, Submit), and the Agent Live Dashboard
+ * (/agent/live-new) it leads to.
  */
 public class CCSAgentLoginPage {
     private final WebDriver driver;
@@ -28,6 +29,85 @@ public class CCSAgentLoginPage {
         this.driver = driver;
         int timeout = base.DriverFactory.isHeadlessModeEnabled() ? HEADLESS_TIMEOUT : DEFAULT_TIMEOUT;
         wait = new WebDriverWait(driver, Duration.ofSeconds(timeout));
+    }
+
+    // ==================== Agent sign-in ====================
+
+    /** Root of the CCS-Live application (e.g. https://test.smartping.ai/), where agents sign in. */
+    public static String getSignInUrl() {
+        java.net.URI uri = java.net.URI.create(CCSLivePage.getConfiguredUrl());
+        return uri.getScheme() + "://" + uri.getAuthority() + "/";
+    }
+
+    /** Opens the agent sign-in page in the current tab; returns true when its Username/Password form is shown. */
+    public boolean openSignInPage() {
+        ExtentReportManager.logStep("Open the agent sign-in page: " + getSignInUrl());
+        driver.get(getSignInUrl());
+        try {
+            wait.until(ExpectedConditions.visibilityOfElementLocated(CCSAgentLoginPageLocators.SIGN_IN_USERNAME));
+            wait.until(ExpectedConditions.visibilityOfElementLocated(CCSAgentLoginPageLocators.SIGN_IN_PASSWORD));
+            waitForLoadingOverlay();
+            return true;
+        } catch (TimeoutException e) {
+            return false;
+        }
+    }
+
+    /** Signs in as the agent. The password is never logged. */
+    public void signIn(String username, String password) {
+        ExtentReportManager.logStep("Sign in as agent: " + username + " (password from the Users tab, not shown)");
+        waitForLoadingOverlay();
+        WebElement user = wait.until(d -> firstVisible(CCSAgentLoginPageLocators.SIGN_IN_USERNAME));
+        user.clear();
+        user.sendKeys(username);
+        WebElement pass = wait.until(d -> firstVisible(CCSAgentLoginPageLocators.SIGN_IN_PASSWORD));
+        pass.clear();
+        pass.sendKeys(password);
+        // Use the visible, enabled Login button (the page can hold more than one matching button)
+        WebElement login = null;
+        try {
+            login = new WebDriverWait(driver, Duration.ofSeconds(15)).until(d -> d.findElements(CCSAgentLoginPageLocators.SIGN_IN_BUTTON)
+                    .stream().filter(b -> b.isDisplayed() && b.isEnabled()).findFirst().orElse(null));
+        } catch (TimeoutException e) {
+            System.out.println("[WARN] No visible enabled Login button - submitting with Enter");
+        }
+        if (login == null) {
+            pass.sendKeys(Keys.ENTER);
+            return;
+        }
+        waitForLoadingOverlay();
+        try {
+            login.click();
+        } catch (ElementClickInterceptedException e) {
+            // The "Loading" overlay came back over the form - wait for it again, then retry once
+            System.out.println("[WARN] Login click intercepted by the loading overlay - waiting and retrying");
+            waitForLoadingOverlay();
+            try {
+                login.click();
+            } catch (ElementClickInterceptedException again) {
+                ((JavascriptExecutor) driver).executeScript("arguments[0].click();", login);
+            }
+        }
+    }
+
+    /** Waits (up to 60s) until the full-page "Loading" overlay of the sign-in page is gone. */
+    private void waitForLoadingOverlay() {
+        try {
+            new WebDriverWait(driver, Duration.ofSeconds(60))
+                    .until(ExpectedConditions.invisibilityOfElementLocated(CCSAgentLoginPageLocators.LOADING_OVERLAY));
+        } catch (TimeoutException e) {
+            System.out.println("[WARN] Sign-in page 'Loading' overlay still shown after 60s");
+        }
+    }
+
+    /** First displayed element matching the locator, or null (so it can be used inside a wait). */
+    private WebElement firstVisible(By locator) {
+        for (WebElement e : driver.findElements(locator)) {
+            try {
+                if (e.isDisplayed()) return e;
+            } catch (StaleElementReferenceException ignored) { }
+        }
+        return null;
     }
 
     /** Waits until the agent login configuration form is shown (it loads after the tab opens). */

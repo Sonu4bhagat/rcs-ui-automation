@@ -172,12 +172,14 @@ public class TeamManagementPageLocators {
                         ".pagination");
 
         // Previous button
+        // Pagination is now ngb-pagination: <li class="page-item [disabled]"><a aria-label="Previous|Next">.
+        // The <li> carries the "disabled" class, so these return the <li>; old classes kept as fallback.
         public static final By PAGINATION_PREVIOUS = By.xpath(
-                        "//li[contains(@class, 'pagination-prev')]");
+                        "//ngb-pagination//li[a[@aria-label='Previous']] | //li[contains(@class, 'pagination-prev')]");
 
         // Next button
         public static final By PAGINATION_NEXT = By.xpath(
-                        "//li[contains(@class, 'pagination-next')]");
+                        "//ngb-pagination//li[a[@aria-label='Next']] | //li[contains(@class, 'pagination-next')]");
 
         // Active page number
         public static final By PAGINATION_ACTIVE_PAGE = By.xpath(

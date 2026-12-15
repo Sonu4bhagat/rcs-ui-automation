@@ -228,7 +228,9 @@ public class EnterpriseRolesManagementPage {
                     List<WebElement> cells = row.findElements(By.tagName("td"));
 
                     if (cells.size() >= 2) {
-                        String roleName = cells.get(0).getText().trim();
+                        // The cell shows the role name on line 1 and its description on
+                        // line 2; keep only the name.
+                        String roleName = cells.get(0).getText().trim().split("\\R")[0].trim();
                         String usersText = cells.get(1).getText().trim();
 
                         // Extract numeric value
@@ -461,39 +463,33 @@ public class EnterpriseRolesManagementPage {
         try {
             Thread.sleep(1000);
 
-            By[] accordionLocators = {
-                    EnterpriseRolesManagementLocators.ACCORDION_DASHBOARD,
-                    EnterpriseRolesManagementLocators.ACCORDION_CUSTOMER_ORG,
-                    EnterpriseRolesManagementLocators.ACCORDION_OWN_TEAM,
-                    EnterpriseRolesManagementLocators.ACCORDION_ROLES_MGMT,
-                    EnterpriseRolesManagementLocators.ACCORDION_SETTINGS,
-                    EnterpriseRolesManagementLocators.ACCORDION_MY_PROFILE,
-                    EnterpriseRolesManagementLocators.ACCORDION_API_DOCS,
-                    EnterpriseRolesManagementLocators.ACCORDION_SERVICE_NODE_SSO
-            };
-
-            String[] accordionNames = {
-                    "Dashboard", "Customer org", "Own team management",
-                    "Role management", "Settings", "My profile",
-                    "API & Documentation", "Service nodes management role SSO"
+            // Core permission groups in the sidebar. Service-specific groups (WABA, SMS,
+            // RCS, ...) depend on the wallet's services, so they are not required here.
+            String[] groupNames = {
+                    "Dashboard", "User Management", "Own services",
+                    "Wallet usage management", "Own rate/plans", "Own service account reports",
+                    "Control center", "My profile", "API & documentation", "Settings"
             };
 
             int foundCount = 0;
-            for (int i = 0; i < accordionLocators.length; i++) {
+            for (String name : groupNames) {
                 try {
-                    List<WebElement> accordions = driver.findElements(accordionLocators[i]);
-                    if (!accordions.isEmpty() && accordions.get(0).isDisplayed()) {
-                        System.out.println("✓ Found accordion: " + accordionNames[i]);
+                    List<WebElement> groups = driver.findElements(
+                            EnterpriseRolesManagementLocators.permissionGroup(name));
+                    // Present in the sidebar; lower items may be scrolled out of view, so
+                    // existence is checked rather than isDisplayed().
+                    if (!groups.isEmpty()) {
+                        System.out.println("✓ Found permission group: " + name);
                         foundCount++;
                     } else {
-                        System.out.println("✗ Not found or not visible: " + accordionNames[i]);
+                        System.out.println("✗ Not found: " + name);
                     }
                 } catch (Exception e) {
-                    System.out.println("✗ Error finding: " + accordionNames[i]);
+                    System.out.println("✗ Error finding: " + name);
                 }
             }
 
-            System.out.println("Found " + foundCount + "/" + accordionLocators.length + " accordions");
+            System.out.println("Found " + foundCount + "/" + groupNames.length + " permission groups");
             return foundCount >= 3; // Enterprise has fewer accordions, require at least 3
         } catch (Exception e) {
             System.out.println("Error validating accordions: " + e.getMessage());
@@ -524,13 +520,9 @@ public class EnterpriseRolesManagementPage {
         try {
             Thread.sleep(500);
 
-            // Find checkboxes/options inside Dashboard accordion
-            By dashboardOptions = By.xpath(
-                    "//button[contains(text(), 'Dashboard')]/following::div[contains(@class, 'accordion-body')]//div[contains(@class, 'form-check')]//label | "
-                            +
-                            "//button[contains(text(), 'Dashboard')]/following::div[1]//input[@type='checkbox']");
-
-            List<WebElement> options = driver.findElements(dashboardOptions);
+            // Permission toggles shown for the selected (Dashboard) group
+            List<WebElement> options = driver.findElements(
+                    EnterpriseRolesManagementLocators.PERMISSION_TOGGLE_LABELS);
             System.out.println("Found " + options.size() + " Dashboard sub-options");
 
             for (WebElement option : options) {
@@ -552,10 +544,8 @@ public class EnterpriseRolesManagementPage {
      */
     public boolean checkNoDuplicatesInDashboardOptions() {
         try {
-            By dashboardOptions = By.xpath(
-                    "//button[contains(text(), 'Dashboard')]/following::div[contains(@class, 'accordion-body')]//label");
-
-            List<WebElement> options = driver.findElements(dashboardOptions);
+            List<WebElement> options = driver.findElements(
+                    EnterpriseRolesManagementLocators.PERMISSION_TOGGLE_LABELS);
             Set<String> uniqueLabels = new HashSet<>();
 
             for (WebElement option : options) {

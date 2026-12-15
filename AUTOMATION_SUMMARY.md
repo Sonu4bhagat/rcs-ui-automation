@@ -13,7 +13,8 @@ Technical details: [README.md](README.md) · Full test list: [TEST_CASE_INVENTOR
 | Portal | Test classes | Test cases | Modules |
 |---|---:|---:|---|
 | Common (all roles) | 1 | 6 | Login for each role, invalid-credential and blank-field validation |
-| Enterprise | 11 | 164 | Dashboard navigation, Services (SMS, RCS, WABA, IVR, OBD, CCS), Wallet, Reports, Rate Card, Control Center, Roles Management, API Documentation, RCS Assistant flow, Assistant list, Media Library |
+| Enterprise | 8 | 139 | Dashboard navigation, Services (SMS, RCS, WABA, IVR, OBD, CCS), Wallet, Reports, Rate Card, Control Center, Roles Management, API Documentation |
+| RCS project | 3 | 25 | RCS Assistant flow (SSO from the Enterprise portal), Assistant list, Media Library - own suite, rcs.xml |
 | Reseller | 4 | 62 | My Wallets, Users, Analytics, User Management (wallets, services, refill/deduct, organisation details, profiles, roles) |
 | Super Admin | 6 | 73 | Dashboard, Customer Org (drill-down, wallets, profiles, roles), Team Management, Roles Management, Service Node SSO, API Documentation |
 
@@ -23,7 +24,7 @@ REST API tests exist under `src/test/java/api` but are not yet part of the regre
 
 ## How it runs
 
-- **Jenkins pipeline** with a choice of suite: everything, or one portal at a time (`enterprise.xml`, `reseller.xml`, `superadmin.xml`, `ccs.xml` - all in `src/test/resources/suites`).
+- **Jenkins pipeline** with a choice of suite: everything, or one portal at a time (`enterprise.xml`, `reseller.xml`, `superadmin.xml`, `ccs.xml`, `rcs.xml` - all in `src/test/resources/suites`).
 - **Headless Chrome**, so it runs on the Jenkins agent without a display.
 - **Email summary after every Jenkins build**: pass/fail counts, pass rate, results per portal and class, failed and skipped tests with reasons, and the detailed HTML report attached.
 - **Detailed HTML report** (Extent) with step-by-step logs and a screenshot for every failure.

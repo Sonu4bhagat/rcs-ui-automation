@@ -3,7 +3,7 @@ package helpers;
 import org.openqa.selenium.WebDriver;
 import pages.common.LoginPage;
 import pages.enterprise.ServicesPage;
-import pages.enterprise.RCSAssistantPage;
+import pages.rcs.RCSAssistantPage;
 import utils.ExtentReportManager;
 
 /**

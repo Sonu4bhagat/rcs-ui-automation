@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!--
+    RCS suite: all classes in src/test/java/tests/rcs (RCS project - RCS portal opened by SSO from the Enterprise portal).
+    Each class is its own <test>, so classes run one after another.
+    Uses the same Enterprise account as enterprise.xml, so in a multi-suite run utils.RoleSuitesInParallel
+    starts it only after the role suites have finished (never alongside enterprise.xml).
+    Needs an Active RCS service account on that Enterprise login (otherwise there is no SSO icon to open the RCS portal).
+    Run: mvn test -DsuiteXmlFile=src/test/resources/suites/rcs.xml
+-->
+<suite name="RCS Automation Suite" verbose="1" parallel="classes" thread-count="4">
+    <listeners>
+        <listener class-name="utils.AnnotationTransformer"/>
+    </listeners>
+
+    <!-- Enterprise login -> Services -> RCS SSO -> assistant creation, search, download, filter, view, edit, logout -->
+    <test name="RCS Assistant Flow" preserve-order="true">
+        <classes>
+            <class name="tests.rcs.EnterpriseRCSAssistantFlowTest"/>
+        </classes>
+    </test>
+
+    <!-- Assistants list in the RCS portal -->
+    <test name="RCS Assistant List" preserve-order="true">
+        <classes>
+            <class name="tests.rcs.AssistantListTestCA"/>
+        </classes>
+    </test>
+
+    <!-- Media Library in the RCS portal -->
+    <test name="RCS Media Library" preserve-order="true">
+        <classes>
+            <class name="tests.rcs.MediaLibraryTest"/>
+        </classes>
+    </test>
+</suite>

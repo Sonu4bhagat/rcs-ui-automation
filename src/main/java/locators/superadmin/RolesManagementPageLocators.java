@@ -25,8 +25,9 @@ public class RolesManagementPageLocators {
 
     // ========== Search ==========
     // Search input field
+    // Placeholder is now "Search here" (was "Search by name"); match either, or the search input.
     public static final By SEARCH_FIELD = By.xpath(
-            "//input[@placeholder='Search by name']");
+            "//input[@placeholder='Search here' or @placeholder='Search by name' or @type='search']");
 
     // ========== Add New Button ==========
     // Add New button
@@ -161,37 +162,46 @@ public class RolesManagementPageLocators {
             "//textarea[@placeholder='Enter role description']");
 
     // ========== Permission Accordions ==========
+    // The Add Role form now lists permission groups in a left sidebar
+    // (button.perm-sidebar-item > span.perm-sidebar-label) instead of accordions; clicking a
+    // group shows its toggles (div.perm-toggle-item > p) on the right. Same 8 groups as before.
+    /** Sidebar group by label (case-insensitive); the old accordion button is kept as a fallback. */
+    public static By permissionGroup(String name) {
+        String lower = name.toLowerCase();
+        return By.xpath("//button[contains(@class, 'perm-sidebar-item')]"
+                + "[.//span[contains(@class, 'perm-sidebar-label')]"
+                + "[translate(normalize-space(), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')='"
+                + lower + "']] | "
+                + "//button[contains(text(), '" + name + "')]");
+    }
+
+    // Permission toggle labels shown for the currently selected group
+    public static final By PERMISSION_TOGGLE_LABELS = By.xpath(
+            "//div[contains(@class, 'role-perm-panel')]//div[contains(@class, 'perm-toggle-item')]/p");
+
     // Dashboard accordion
-    public static final By ACCORDION_DASHBOARD = By.xpath(
-            "//button[contains(text(), 'Dashboard')]");
+    public static final By ACCORDION_DASHBOARD = permissionGroup("Dashboard");
 
     // Customer Organisation accordion
-    public static final By ACCORDION_CUSTOMER_ORG = By.xpath(
-            "//button[contains(text(), 'Customer org')]");
+    public static final By ACCORDION_CUSTOMER_ORG = permissionGroup("Customer org");
 
     // Own Team Management accordion
-    public static final By ACCORDION_OWN_TEAM = By.xpath(
-            "//button[contains(text(), 'Own team management')]");
+    public static final By ACCORDION_OWN_TEAM = permissionGroup("Own team management");
 
     // Roles Management accordion
-    public static final By ACCORDION_ROLES_MGMT = By.xpath(
-            "//button[contains(text(), 'Role management')]");
+    public static final By ACCORDION_ROLES_MGMT = permissionGroup("Role management");
 
     // Settings accordion
-    public static final By ACCORDION_SETTINGS = By.xpath(
-            "//button[contains(text(), 'Settings')]");
+    public static final By ACCORDION_SETTINGS = permissionGroup("Settings");
 
     // My Profile accordion
-    public static final By ACCORDION_MY_PROFILE = By.xpath(
-            "//button[contains(text(), 'My profile')]");
+    public static final By ACCORDION_MY_PROFILE = permissionGroup("My profile");
 
     // API & Documentation accordion
-    public static final By ACCORDION_API_DOCS = By.xpath(
-            "//button[contains(text(), 'API & Documentation')]");
+    public static final By ACCORDION_API_DOCS = permissionGroup("API & Documentation");
 
     // Service Node SSO Management accordion (dropdown)
-    public static final By ACCORDION_SERVICE_NODE_SSO = By.xpath(
-            "//button[contains(text(), 'Service nodes management role SSO')]");
+    public static final By ACCORDION_SERVICE_NODE_SSO = permissionGroup("Service nodes management role SSO");
 
     // ========== Service Node SSO Sub-options ==========
     // Select All checkbox
@@ -231,8 +241,10 @@ public class RolesManagementPageLocators {
             "//div[contains(text(), 'Only for Live Agent')]/following-sibling::div//input");
 
     // All SSO sub-option labels (for duplicate check)
+    // With the SSO group selected these are its toggles; old accordion labels kept as fallback.
     public static final By SSO_ALL_OPTIONS = By.xpath(
-            "//button[contains(text(), 'Service nodes management role SSO')]/following::div[contains(@class, 'accordion-body')]//div[contains(@class, 'form-check')]//label");
+            "//div[contains(@class, 'role-perm-panel')]//div[contains(@class, 'perm-toggle-item')]/p | "
+                    + "//button[contains(text(), 'Service nodes management role SSO')]/following::div[contains(@class, 'accordion-body')]//div[contains(@class, 'form-check')]//label");
 
     // ========== Form Actions ==========
     // Submit button
@@ -244,8 +256,9 @@ public class RolesManagementPageLocators {
             "//button[contains(text(), 'Cancel')]");
 
     // Close button (X)
+    // The redesigned Add Role page has no X button, only Cancel.
     public static final By FORM_CLOSE_BUTTON = By.xpath(
-            "//button[@class='btn-close']");
+            "//button[@class='btn-close'] | //button[normalize-space()='Cancel']");
 
     // ========== Validation Elements ==========
     // Success message

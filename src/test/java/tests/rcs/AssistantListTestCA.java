@@ -1,17 +1,17 @@
-package tests.enterprise;
+package tests.rcs;
 
 
 import base.BaseTest;
 import helpers.AssistantTestHelper;
-import locators.enterprise.AssistantsPageLocators;
+import locators.rcs.AssistantsPageLocators;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.testng.Assert;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
-import pages.enterprise.AssistantPage;
-import pages.enterprise.AssistantsPage;
+import pages.rcs.AssistantPage;
+import pages.rcs.AssistantsPage;
 
 import java.time.Duration;
 import java.util.List;

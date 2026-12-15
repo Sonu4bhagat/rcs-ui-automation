@@ -33,12 +33,24 @@ public class TeamManagementPage {
     public void navigateToTeamManagement() {
         System.out.println("Navigating to Team Management page...");
         try {
-            WebElement menu = wait.until(ExpectedConditions.elementToBeClickable(
-                    TeamManagementPageLocators.TEAM_MANAGEMENT_MENU));
-            menu.click();
-
-            // Wait for URL to change
-            Thread.sleep(2000);
+            // Staging can be slow to route after the click (seen: still on /dashboard after 2s), so
+            // wait for the URL and retry the click once with JS if it didn't take.
+            for (int attempt = 1; attempt <= 2 && !driver.getCurrentUrl().contains("team-management"); attempt++) {
+                WebElement menu = wait.until(ExpectedConditions.elementToBeClickable(
+                        TeamManagementPageLocators.TEAM_MANAGEMENT_MENU));
+                if (attempt == 1) {
+                    menu.click();
+                } else {
+                    System.out.println("Team Management menu click did not navigate - retrying with JS click");
+                    ((org.openqa.selenium.JavascriptExecutor) driver).executeScript("arguments[0].click();", menu);
+                }
+                try {
+                    new WebDriverWait(driver, Duration.ofSeconds(20))
+                            .until(ExpectedConditions.urlContains("team-management"));
+                } catch (org.openqa.selenium.TimeoutException ignored) {
+                    // checked by the loop condition / below
+                }
+            }
 
             // Validate navigation by URL
             String currentUrl = driver.getCurrentUrl();
@@ -46,6 +58,8 @@ public class TeamManagementPage {
                 throw new RuntimeException("Failed to navigate to Team Management page. Current URL: " + currentUrl);
             }
 
+            // Wait for the member list (and with it the pagination bar) to load
+            waitForTableRefresh(null);
             Thread.sleep(1000);
             System.out.println("✓ Navigated to Team Management page");
         } catch (InterruptedException e) {
@@ -138,6 +152,38 @@ public class TeamManagementPage {
         }
     }
 
+    /** Shown when a search/filter matches nothing (case-insensitive "no data"). */
+    private static final By NO_DATA_TEXT = By.xpath(
+            "//*[contains(translate(normalize-space(text()), 'NODAT', 'nodat'), 'no data')]");
+
+    private WebElement firstRowOrNull() {
+        List<WebElement> rows = driver.findElements(TeamManagementPageLocators.TABLE_ROWS);
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    /**
+     * Waits for the table to reload after a search/filter. Staging can take 6-15s: the old rows
+     * are removed, the table stays empty while loading, then the new rows (or a "no data"
+     * message) appear. Reading the table before that gives 0 rows.
+     */
+    private void waitForTableRefresh(WebElement firstRowBefore) {
+        if (firstRowBefore != null) {
+            try {
+                new WebDriverWait(driver, Duration.ofSeconds(10))
+                        .until(ExpectedConditions.stalenessOf(firstRowBefore));
+            } catch (Exception ignored) {
+                // Same rows re-rendered in place, or no reload needed
+            }
+        }
+        try {
+            new WebDriverWait(driver, Duration.ofSeconds(30)).until(d ->
+                    !d.findElements(TeamManagementPageLocators.TABLE_ROWS).isEmpty()
+                            || !d.findElements(NO_DATA_TEXT).isEmpty());
+        } catch (Exception e) {
+            System.out.println("Table did not show rows or a no-data message within 30s");
+        }
+    }
+
     // ========== Pagination Methods ==========
 
     /**
@@ -148,8 +194,10 @@ public class TeamManagementPage {
         try {
             WebElement nextButton = wait.until(ExpectedConditions.elementToBeClickable(
                     TeamManagementPageLocators.PAGINATION_NEXT));
+            WebElement firstRowBefore = firstRowOrNull();
             nextButton.click();
-            Thread.sleep(2000); // Wait for page to load
+            waitForTableRefresh(firstRowBefore);
+            Thread.sleep(500); // let the table settle
             System.out.println("✓ Clicked Next button");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -168,8 +216,10 @@ public class TeamManagementPage {
         try {
             WebElement prevButton = wait.until(ExpectedConditions.elementToBeClickable(
                     TeamManagementPageLocators.PAGINATION_PREVIOUS));
+            WebElement firstRowBefore = firstRowOrNull();
             prevButton.click();
-            Thread.sleep(2000); // Wait for page to load
+            waitForTableRefresh(firstRowBefore);
+            Thread.sleep(500); // let the table settle
             System.out.println("✓ Clicked Previous button");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -290,9 +340,11 @@ public class TeamManagementPage {
         try {
             WebElement searchField = wait.until(ExpectedConditions.presenceOfElementLocated(
                     TeamManagementPageLocators.SEARCH_FIELD));
+            WebElement firstRowBefore = firstRowOrNull();
             searchField.clear();
             searchField.sendKeys(searchText);
-            Thread.sleep(2000); // Wait for search results
+            Thread.sleep(1000); // search is debounced
+            waitForTableRefresh(firstRowBefore);
             System.out.println("✓ Search performed");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -394,8 +446,10 @@ public class TeamManagementPage {
         try {
             WebElement applyButton = wait.until(ExpectedConditions.elementToBeClickable(
                     TeamManagementPageLocators.FILTER_APPLY_BUTTON));
+            WebElement firstRowBefore = firstRowOrNull();
             applyButton.click();
-            Thread.sleep(2000); // Wait for filtered results
+            waitForTableRefresh(firstRowBefore);
+            Thread.sleep(500); // let the table settle
             System.out.println("✓ Filters applied");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

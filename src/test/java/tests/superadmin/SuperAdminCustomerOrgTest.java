@@ -58,18 +58,38 @@ public class SuperAdminCustomerOrgTest extends BaseTest {
         java.util.List<String> detectedHeaders = customerOrgPage.getTableHeaderTexts();
         System.out.println("Detected Headers: " + detectedHeaders);
 
+        // Full current header set (RM and AM columns added after Org Level). Matched exactly
+        // (case-insensitive): a contains() match would let short headers like "AM" pass on
+        // "Organisation Name" even if the AM column were missing.
         java.util.List<String> expectedHeaders = java.util.Arrays.asList(
-                "Organisation Name", "Type", "Status", "Wallets");
+                "SV Customer ID", "Customer ID", "Organisation Name", "Org Level", "RM", "AM",
+                "Status", "White Label", "Wallets", "Type", "Created On");
 
         Assert.assertFalse(detectedHeaders.isEmpty(), "Table headers should not be empty");
 
         org.testng.asserts.SoftAssert softAssert = new org.testng.asserts.SoftAssert();
         for (String expected : expectedHeaders) {
-            boolean found = detectedHeaders.stream().anyMatch(h -> h.toLowerCase().contains(expected.toLowerCase()));
-            softAssert.assertTrue(found, "Header '" + expected + "' not found");
+            boolean found = detectedHeaders.stream().anyMatch(h -> h.equalsIgnoreCase(expected));
+            softAssert.assertTrue(found, "Header '" + expected + "' not found. Found: " + detectedHeaders);
         }
+        // RM and AM should sit between Org Level and Status
+        int orgLevel = indexOfIgnoreCase(detectedHeaders, "Org Level");
+        int rm = indexOfIgnoreCase(detectedHeaders, "RM");
+        int am = indexOfIgnoreCase(detectedHeaders, "AM");
+        int status = indexOfIgnoreCase(detectedHeaders, "Status");
+        softAssert.assertTrue(orgLevel >= 0 && orgLevel < rm && rm < am && am < status,
+                "Expected column order Org Level, RM, AM, Status. Found: " + detectedHeaders);
         softAssert.assertAll();
-        System.out.println("✓ All table headers validated");
+        System.out.println("✓ All table headers validated (including RM and AM)");
+    }
+
+    private static int indexOfIgnoreCase(List<String> list, String value) {
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).equalsIgnoreCase(value)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     @Test(priority = 3, description = "Filter Enterprise and Redirect to Overview with Wallet Check", dependsOnMethods = "testTableHeaders")
@@ -291,7 +311,8 @@ public class SuperAdminCustomerOrgTest extends BaseTest {
         CustomerOrgPage customerOrgPage = new CustomerOrgPage(driver);
 
         System.out.println("Verifying Filter selection and apply...");
-        customerOrgPage.applyProfileFilters();
+        Assert.assertTrue(customerOrgPage.applyProfileFilters(),
+                "Profile Status = Active filter should apply and show only Active team members");
         System.out.println("✓ Filters applied successfully");
     }
 
@@ -600,7 +621,9 @@ public class SuperAdminCustomerOrgTest extends BaseTest {
         // Confirmed live: the Add Role form (/roles/add) has a single "Role Permissions" section.
         // (Password Setup / 2-Step Verification / Access Control List / Wallets / Service Accounts
         // belong to the Profile form, which this test opened before the Roles tab locator was fixed.)
-        Assert.assertTrue(sectionHeaders.stream().anyMatch(h -> h.equalsIgnoreCase("Role Permissions")),
+        // The redesigned form titles it "Role Permission" (singular); accept either.
+        Assert.assertTrue(sectionHeaders.stream().anyMatch(
+                        h -> h.equalsIgnoreCase("Role Permissions") || h.equalsIgnoreCase("Role Permission")),
                 "Add Role form should have a 'Role Permissions' section. Found: " + sectionHeaders);
 
         System.out.println("✓ Form section header structure validated. No duplicates found.");

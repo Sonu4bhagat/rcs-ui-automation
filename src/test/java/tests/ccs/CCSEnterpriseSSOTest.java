@@ -5,6 +5,7 @@ import enums.UserRole;
 import helpers.CCSTestHelper;
 import locators.ccs.CCSLivePageLocators;
 import locators.common.LoginPageLocators;
+import org.openqa.selenium.TimeoutException;
 import org.testng.Assert;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
@@ -179,7 +180,13 @@ public class CCSEnterpriseSSOTest extends CCSBaseTest {
     @Test(priority = 8, description = "CCS-A-07: Enterprise Vault session stays active after SSO into CCS-Live", dependsOnMethods = "testCCSSSORedirection")
     public void testVaultSessionActiveAfterSSO() {
         driver.switchTo().window(vaultWindowHandle);
-        driver.navigate().refresh();
+        try {
+            driver.navigate().refresh();
+        } catch (TimeoutException e) {
+            // The staging Vault page can take longer than the 60s page-load limit to finish loading;
+            // the session check below waits for the dashboard itself
+            System.out.println("[WARN] Vault refresh still loading after the page-load timeout - waiting for the dashboard");
+        }
         Assert.assertTrue(loginPage.isDashboardLoaded(UserRole.ENTERPRISE),
                 "Enterprise session in Vault was lost after SSO into CCS-Live");
         Assert.assertFalse(driver.getCurrentUrl().contains("login"), "Vault returned to login after SSO");

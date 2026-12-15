@@ -112,6 +112,31 @@ public class CCSUsersPage {
         return driver.findElement(CCSUsersPageLocators.getRowCell(rowIndex, column + 1)).getText().trim();
     }
 
+    /**
+     * Text of the given columns for every row currently shown (one map per row, column title -> cell text).
+     * Works for every CCS-Live list built on this table (Users, Queue, Campaign).
+     */
+    public List<java.util.Map<String, String>> getRowsText(String... columns) {
+        List<java.util.Map<String, String>> rows = new ArrayList<>();
+        for (int row = 1; row <= getRowCount(); row++) {
+            java.util.Map<String, String> cells = new java.util.LinkedHashMap<>();
+            for (String column : columns) {
+                cells.put(column, getCellText(row, column));
+            }
+            rows.add(cells);
+        }
+        return rows;
+    }
+
+    /** Searches the Users list and returns Name, Username and Role of each row found; the search is cleared after. */
+    public List<java.util.Map<String, String>> getListedUsers(String searchType, String text) {
+        searchUsers(searchType, text);
+        List<java.util.Map<String, String>> users = getRowsText(CCSUsersPageLocators.COL_NAME,
+                CCSUsersPageLocators.COL_USERNAME, CCSUsersPageLocators.COL_ROLE);
+        clearSearch();
+        return users;
+    }
+
     /** Row (1-based) of the Agent with the lowest User Id - the oldest agent - or -1 when there is none. */
     public int findOldestAgentRow() {
         int oldestRow = -1;
@@ -213,6 +238,22 @@ public class CCSUsersPage {
             actions.add(item.getText().trim());
         }
         return actions;
+    }
+
+    /**
+     * Reveals and returns the row's password (eye icon in the Password column). The value is a credential: callers
+     * must not print or report it.
+     */
+    public String getRowPassword(int rowIndex) {
+        ExtentReportManager.logStep("Reveal the password of row " + rowIndex);
+        jsClick(wait.until(ExpectedConditions.presenceOfElementLocated(CCSUsersPageLocators.getRowPasswordViewIcon(rowIndex))));
+        By text = CCSUsersPageLocators.getRowPasswordText(rowIndex);
+        // Wait for a real value (not empty and not a mask of asterisks)
+        wait.until(d -> {
+            String value = d.findElement(text).getText().trim();
+            return !value.isEmpty() && !value.matches("\\*+");
+        });
+        return driver.findElement(text).getText().trim();
     }
 
     /** Clicks an entry of the row's action menu (the menu must be open, see {@link #openRowActions}). */

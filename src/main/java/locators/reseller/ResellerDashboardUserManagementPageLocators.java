@@ -137,5 +137,10 @@ public class ResellerDashboardUserManagementPageLocators {
         return By.xpath("(//table//tbody//tr | //mat-row)[" + row + "]//button[@mattooltip='View']");
     }
 
-    public static final By OVERVIEW_PANEL_HEADER = By.xpath("//*[normalize-space()='Overview']");
+    // Role View now opens a right-side drawer (ngb-offcanvas > app-view-role) with the
+    // role name in h5.role-title instead of an "Overview" heading; the old heading is
+    // kept as a fallback.
+    public static final By OVERVIEW_PANEL_HEADER = By.xpath(
+            "//div[contains(@class, 'view-role-panel')]//h5[contains(@class, 'role-title')] | "
+                    + "//*[normalize-space()='Overview']");
 }

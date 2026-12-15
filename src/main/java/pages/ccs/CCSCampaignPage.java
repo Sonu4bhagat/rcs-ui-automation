@@ -80,6 +80,16 @@ public class CCSCampaignPage {
         return listPage.getCellText(rowIndex, header);
     }
 
+    /** Searches the Campaign list by name and returns the Campaign Names found; the search is cleared after. */
+    public List<String> getListedCampaignNames(String text) {
+        searchCampaignsByName(text);
+        List<String> names = new ArrayList<>();
+        listPage.getRowsText(CCSCampaignPageLocators.COL_CAMPAIGN_NAME)
+                .forEach(row -> names.add(row.get(CCSCampaignPageLocators.COL_CAMPAIGN_NAME)));
+        clearSearch();
+        return names;
+    }
+
     public String getNotifications() {
         return listPage.getNotifications();
     }

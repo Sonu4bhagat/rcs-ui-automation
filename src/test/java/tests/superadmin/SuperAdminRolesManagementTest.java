@@ -51,7 +51,9 @@ public class SuperAdminRolesManagementTest extends BaseTest {
         System.out.println("TEST: Table Headers Validation");
         System.out.println("========================================");
 
-        List<String> expectedHeaders = Arrays.asList("Role Name", "Users", "Permissions", "Status", "Actions");
+        // The action-buttons column (Edit/View) no longer has an "Actions" header label - its
+        // <th> is empty - so only the labelled columns are expected.
+        List<String> expectedHeaders = Arrays.asList("Role Name", "Users", "Permissions", "Status");
 
         List<String> actualHeaders = rolesPage.getTableHeaders();
         System.out.println("Expected headers: " + expectedHeaders);

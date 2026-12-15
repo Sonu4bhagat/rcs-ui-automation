@@ -1,6 +1,6 @@
-package pages.enterprise;
+package pages.rcs;
 
-import locators.enterprise.AssistantsPageLocators;
+import locators.rcs.AssistantsPageLocators;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;

@@ -17,42 +17,70 @@ import java.util.List;
  * any of them. TestNG runs child suites before their parent, so this nests the role suites under the Common
  * suite: the role suites run together (up to the Surefire "suitethreadpoolsize"), then Common runs alone.
  *
+ * The RCS suite (tests.rcs) logs in with the same Enterprise account as the Enterprise suite, so it must not
+ * overlap that suite either: it runs after the role suites and before Common (roles -> RCS -> Common).
+ * Without an RCS suite the order is unchanged.
+ *
  * Register it in the parent suite file's &lt;listeners&gt;; a suite without child suites is left unchanged.
  */
 public class RoleSuitesInParallel implements IAlterSuiteListener {
 
     private static final String COMMON_PACKAGE = "tests.common.";
+    private static final String RCS_PACKAGE = "tests.rcs.";
 
     @Override
     public void alter(List<XmlSuite> suites) {
         for (XmlSuite parent : suites) {
             List<XmlSuite> common = new ArrayList<>();
+            List<XmlSuite> rcs = new ArrayList<>();
             List<XmlSuite> roles = new ArrayList<>();
             for (XmlSuite child : parent.getChildSuites()) {
-                (isCommonSuite(child) ? common : roles).add(child);
+                if (isSuiteOf(child, COMMON_PACKAGE)) {
+                    common.add(child);
+                } else if (isSuiteOf(child, RCS_PACKAGE)) {
+                    rcs.add(child);
+                } else {
+                    roles.add(child);
+                }
             }
-            if (common.isEmpty() || roles.isEmpty()) {
+
+            // Stages in run order; a stage starts only after the previous stage has finished
+            List<List<XmlSuite>> stages = new ArrayList<>();
+            for (List<XmlSuite> stage : List.of(roles, rcs, common)) {
+                if (!stage.isEmpty()) {
+                    stages.add(stage);
+                }
+            }
+            if (stages.size() < 2) {
                 continue; // nothing that must be kept apart - TestNG already runs sibling suites in parallel
             }
 
-            XmlSuite runsLast = common.get(0);
-            for (XmlSuite role : roles) {
-                role.setParentSuite(runsLast);
-                runsLast.getChildSuites().add(role);
+            for (int i = 1; i < stages.size(); i++) {
+                XmlSuite runsAfter = stages.get(i).get(0);
+                for (XmlSuite earlier : stages.get(i - 1)) {
+                    earlier.setParentSuite(runsAfter);
+                    runsAfter.getChildSuites().add(earlier);
+                }
             }
+            List<XmlSuite> last = stages.get(stages.size() - 1);
             parent.getChildSuites().clear();
-            parent.getChildSuites().addAll(common);
-            System.out.println("[RoleSuitesInParallel] Running " + names(roles) + " in parallel, then "
-                    + names(common));
+            parent.getChildSuites().addAll(last);
+
+            List<String> order = new ArrayList<>();
+            for (List<XmlSuite> stage : stages) {
+                order.add(names(stage));
+            }
+            System.out.println("[RoleSuitesInParallel] Running " + String.join(", then ", order)
+                    + " (suites within a step run in parallel)");
         }
     }
 
-    /** A suite whose classes are all in tests.common (shared across roles). */
-    private static boolean isCommonSuite(XmlSuite suite) {
+    /** A suite whose classes are all in the given package (e.g. tests.common = shared across roles). */
+    private static boolean isSuiteOf(XmlSuite suite, String packagePrefix) {
         boolean any = false;
         for (XmlTest test : suite.getTests()) {
             for (XmlClass cls : test.getXmlClasses()) {
-                if (!cls.getName().startsWith(COMMON_PACKAGE)) {
+                if (!cls.getName().startsWith(packagePrefix)) {
                     return false;
                 }
                 any = true;

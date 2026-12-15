@@ -156,7 +156,8 @@ public class RolesManagementPage {
         try {
             WebElement firstRole = wait.until(ExpectedConditions.presenceOfElementLocated(
                     RolesManagementPageLocators.FIRST_ROLE_NAME));
-            String roleName = firstRole.getText().trim();
+            // Cell shows the name on line 1 and the description on line 2
+            String roleName = firstLine(firstRole.getText());
             System.out.println("✓ First role name: " + roleName);
             return roleName;
         } catch (Exception e) {
@@ -181,15 +182,15 @@ public class RolesManagementPage {
                 try {
                     // Get role name (1st column)
                     WebElement roleNameCell = row.findElement(By.xpath(".//td[1]"));
-                    String roleName = roleNameCell.getText().trim();
+                    String roleName = firstLine(roleNameCell.getText());
 
                     // Get Users count cell (2nd column)
                     WebElement usersCell = row.findElement(By.xpath(".//td[2]"));
 
-                    // Check if there's a clickable link
-                    List<WebElement> links = usersCell.findElements(By.xpath(".//a"));
+                    // Check if there's a clickable count (now a div.stat-cell; formerly an <a>)
+                    List<WebElement> links = usersCell.findElements(USERS_COUNT_CLICKABLE);
                     if (links.size() > 0) {
-                        String countText = links.get(0).getText().trim();
+                        String countText = links.get(0).getText().replaceAll("[^0-9]", "");
                         int count = Integer.parseInt(countText);
 
                         if (count > 0) {
@@ -250,13 +251,13 @@ public class RolesManagementPage {
         try {
             List<WebElement> rows = driver.findElements(RolesManagementPageLocators.TABLE_ROWS);
             for (WebElement row : rows) {
-                String currentRoleName = row.findElement(By.xpath(".//td[1]")).getText().trim();
+                String currentRoleName = firstLine(row.findElement(By.xpath(".//td[1]")).getText());
                 if (!currentRoleName.equals(roleName)) {
                     continue;
                 }
 
                 WebElement usersCell = row.findElement(By.xpath(".//td[2]"));
-                List<WebElement> links = usersCell.findElements(By.xpath(".//a"));
+                List<WebElement> links = usersCell.findElements(USERS_COUNT_CLICKABLE);
                 if (links.isEmpty()) {
                     throw new RuntimeException("Role '" + roleName + "' has no clickable Users link");
                 }
@@ -602,9 +603,11 @@ public class RolesManagementPage {
 
         try {
             for (String option : expectedOptions) {
-                // Use p tags with normalize-space() to match labels
+                // Match <p> labels case-insensitively: the redesigned form shows e.g.
+                // "Only For Sms" / "Service Nodes Sso" instead of "Only for SMS".
                 boolean found = driver.findElements(By.xpath(
-                        "//p[normalize-space()='" + option + "']")).size() > 0;
+                        "//p[translate(normalize-space(), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')='"
+                                + option.toLowerCase() + "']")).size() > 0;
 
                 if (found) {
                     System.out.println("✓ " + option + " - present");
@@ -690,6 +693,15 @@ public class RolesManagementPage {
     }
 
     // ========== Utility Methods ==========
+
+    /** Clickable Users count inside a row's Users cell: div.stat-cell now, an <a> previously. */
+    private static final By USERS_COUNT_CLICKABLE = By.xpath(
+            ".//div[contains(@class, 'stat-cell')] | .//a");
+
+    /** First line of a cell's text (role cells show the name, then the description). */
+    private static String firstLine(String text) {
+        return text == null ? "" : text.trim().split("\\R")[0].trim();
+    }
 
     /**
      * Check if element is present

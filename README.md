@@ -37,9 +37,10 @@ RCS_Automation/
 │   │   ├── common/      used by more than one role │ same role folders
 │   │   ├── enterprise/                             │ in all three
 │   │   ├── reseller/                               │
-│   │   └── superadmin/                             │
+│   │   ├── superadmin/                             │
+│   │   └── ccs/ rcs/    CCS and RCS project pages  │
 │   ├── pages/         Page Object classes          │
-│   │   └── common/ enterprise/ reseller/ superadmin/┘
+│   │   └── common/ enterprise/ reseller/ superadmin/ ccs/ rcs/┘
 │   └── utils/         ConfigReader, ExtentReportManager, EmailReportSender, RetryAnalyzer, ...
 ├── src/main/resources/
 │   ├── image/         Files uploaded by tests (images, video, PDF)
@@ -50,7 +51,8 @@ RCS_Automation/
 │   │   ├── enterprise/  tests that log in as an Enterprise user
 │   │   ├── reseller/    tests that log in as a Reseller user
 │   │   ├── superadmin/  tests that log in as Super Admin
-│   │   └── ccs/         CCS project: CCS Enterprise account, SSO to CCS-Live, Users management, Call Flow / Queue
+│   │   ├── ccs/         CCS project: CCS Enterprise account, SSO to CCS-Live, Users management, Call Flow / Queue
+│   │   └── rcs/         RCS project: Enterprise login, SSO to the RCS portal, Assistant flow, Assistant list, Media Library
 │   ├── helpers/       Reusable test steps shared across classes
 │   └── api/           REST API tests (not part of the UI suites)
 ├── src/test/resources/
@@ -61,7 +63,8 @@ RCS_Automation/
 │       ├── enterprise.xml   Enterprise suite
 │       ├── reseller.xml     Reseller suite
 │       ├── superadmin.xml   Super Admin suite
-│       └── ccs.xml          CCS project suite
+│       ├── ccs.xml          CCS project suite
+│       └── rcs.xml          RCS project suite (runs after the Enterprise suite - same account)
 ├── Jenkinsfile        CI pipeline
 └── pom.xml
 ```
@@ -129,7 +132,7 @@ The API provisioning test (`api.admin.*`, `api.provision.password`) is not in an
 mvn clean test                                                      # default: src/test/resources/suites/testng.xml
 
 # One role
-mvn test -DsuiteXmlFile=src/test/resources/suites/enterprise.xml    # or common.xml / reseller.xml / superadmin.xml / ccs.xml
+mvn test -DsuiteXmlFile=src/test/resources/suites/enterprise.xml    # or common.xml / reseller.xml / superadmin.xml / ccs.xml / rcs.xml
 
 # One class, or one method
 mvn test -Dtest=ResellerDashboardAnalyticsTest
@@ -148,7 +151,7 @@ The pipeline ([Jenkinsfile](Jenkinsfile)) checks out `main`, compiles and runs t
 | Parameter | Default | Purpose |
 |---|---|---|
 | `ALL_TESTS` | off | Tick to run every test case (overrides the group boxes) |
-| `COMMON` / `ENTERPRISE` / `RESELLER` / `SUPER_ADMIN` / `CCS` | off | Tick one or more groups - all ticked groups run together in one build, with one report and one email |
+| `COMMON` / `ENTERPRISE` / `RESELLER` / `SUPER_ADMIN` / `CCS` / `RCS` | off | Tick one or more groups - all ticked groups run together in one build, with one report and one email. `RCS` is not part of `ALL_TESTS` yet (needs an Active RCS service account) |
 | `TEST_CLASS` | empty | Optional: run only specific class(es) instead, e.g. `LoginTest`, `LoginTest,SuperAdminDashboardTest`, or `LoginTest#testSuperAdminLogin` |
 
 If nothing is ticked and `TEST_CLASS` is empty, all tests run.

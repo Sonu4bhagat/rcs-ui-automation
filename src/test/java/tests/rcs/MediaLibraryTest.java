@@ -1,11 +1,11 @@
-package tests.enterprise;
+package tests.rcs;
 
 import base.BaseTest;
 import helpers.MediaLibraryTestHelper;
 import org.testng.Assert;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
-import pages.enterprise.MediaLibraryPage;
+import pages.rcs.MediaLibraryPage;
 
 public class MediaLibraryTest extends BaseTest {
 

@@ -7,17 +7,17 @@ Generated from the `@Test` annotations in `src/test/java/tests` on 2026-10-23. R
 | Role | Test class | Test cases |
 |---|---|---:|
 | Common (all roles) | `LoginTest` | 6 |
-| Enterprise | `AssistantListTestCA` | 5 |
+| RCS project | `AssistantListTestCA` | 5 |
 | Enterprise | `EnterpriseAPIDocumentationTest` | 9 |
 | Enterprise | `EnterpriseControlCenterTabTest` | 11 |
 | Enterprise | `EnterpriseDashboardNavigationTest` | 9 |
-| Enterprise | `EnterpriseRCSAssistantFlowTest` | 18 |
+| RCS project | `EnterpriseRCSAssistantFlowTest` | 18 |
 | Enterprise | `EnterpriseRateCardTabTest` | 9 |
 | Enterprise | `EnterpriseReportsTabTest` | 44 |
 | Enterprise | `EnterpriseRolesManagementTest` | 14 |
 | Enterprise | `EnterpriseServicesTabTest` | 31 |
 | Enterprise | `EnterpriseWalletTabTest` | 12 |
-| Enterprise | `MediaLibraryTest` | 2 |
+| RCS project | `MediaLibraryTest` | 2 |
 | Reseller | `ResellerDashboardAnalyticsTest` | 6 |
 | Reseller | `ResellerDashboardMyWalletsTest` | 14 |
 | Reseller | `ResellerDashboardUserManagementTest` | 31 |

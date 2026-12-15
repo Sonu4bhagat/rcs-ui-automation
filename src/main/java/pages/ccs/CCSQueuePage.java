@@ -85,6 +85,14 @@ public class CCSQueuePage {
         return listPage.getCellText(rowIndex, header);
     }
 
+    /** Searches the Queue list by name and returns Name and Description of each row found; the search is cleared after. */
+    public List<java.util.Map<String, String>> getListedQueues(String text) {
+        searchQueuesByName(text);
+        List<java.util.Map<String, String>> queues = listPage.getRowsText(CCSQueuePageLocators.COL_NAME, CCSQueuePageLocators.COL_DESCRIPTION);
+        clearSearch();
+        return queues;
+    }
+
     public String getNotifications() {
         return listPage.getNotifications();
     }

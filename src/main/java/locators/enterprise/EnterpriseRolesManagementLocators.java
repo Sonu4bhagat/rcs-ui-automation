@@ -85,9 +85,17 @@ public class EnterpriseRolesManagementLocators {
 
         // Get Users count link by role name
         public static By getUsersCountByRoleName(String roleName) {
+                // The Role Name cell holds the name plus a description line, and the name is
+                // capitalised by CSS (DOM "Retrol41-default-admin" shows as
+                // "Retrol41-Default-Admin"), so match case-insensitively on contains().
+                // The Users count is a clickable div.stat-cell (older layout: an <a>).
+                String lower = roleName.toLowerCase();
+                String nameMatch = "td[1][contains(translate(normalize-space(.), "
+                                + "'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), '" + lower + "')]";
                 return By.xpath(
-                                "//mat-row[.//td[1][contains(., '" + roleName + "')]]//td[2]//a | " +
-                                                "//tbody//tr[td[1][contains(., '" + roleName + "')]]//td[2]//a");
+                                "//tbody//tr[" + nameMatch + "]/td[2]//div[contains(@class, 'stat-cell')] | " +
+                                                "//tbody//tr[" + nameMatch + "]/td[2]//a | " +
+                                                "//mat-row[.//" + nameMatch + "]//td[2]//a");
         }
 
         // ==================== Action Buttons ====================
@@ -136,37 +144,28 @@ public class EnterpriseRolesManagementLocators {
                         "//textarea[@placeholder='Enter role description'] | " +
                                         "//textarea[contains(@formcontrolname, 'description')]");
 
-        // ==================== Permission Accordions ====================
+        // ==================== Permission Groups (left sidebar) ====================
+        // The Add New Role form no longer uses accordions. Permissions are grouped in a
+        // left sidebar (button.perm-sidebar-item > span.perm-sidebar-label); clicking a
+        // group shows its toggles on the right (div.perm-toggle-item > p).
 
-        // Dashboard accordion
-        public static final By ACCORDION_DASHBOARD = By.xpath(
-                        "//button[contains(text(), 'Dashboard')]");
+        /** Sidebar group button whose label text equals {@code name} (case-insensitive). */
+        public static By permissionGroup(String name) {
+                String lower = name.toLowerCase();
+                return By.xpath("//button[contains(@class, 'perm-sidebar-item')]"
+                                + "[.//span[contains(@class, 'perm-sidebar-label')]"
+                                + "[translate(normalize-space(), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')='"
+                                + lower + "']]");
+        }
 
-        // Customer Organisation accordion
-        public static final By ACCORDION_CUSTOMER_ORG = By.xpath(
-                        "//button[contains(text(), 'Customer org')]");
+        // Dashboard group
+        public static final By ACCORDION_DASHBOARD = permissionGroup("Dashboard");
 
-        // Own Team Management accordion
-        public static final By ACCORDION_OWN_TEAM = By.xpath(
-                        "//button[contains(text(), 'Own team management')]");
+        // Permission labels shown for the currently selected group
+        public static final By PERMISSION_TOGGLE_LABELS = By.xpath(
+                        "//div[contains(@class, 'role-perm-panel')]//div[contains(@class, 'perm-toggle-item')]/p");
 
-        // Roles Management accordion
-        public static final By ACCORDION_ROLES_MGMT = By.xpath(
-                        "//button[contains(text(), 'Role management')]");
-
-        // Settings accordion
-        public static final By ACCORDION_SETTINGS = By.xpath(
-                        "//button[contains(text(), 'Settings')]");
-
-        // My Profile accordion
-        public static final By ACCORDION_MY_PROFILE = By.xpath(
-                        "//button[contains(text(), 'My profile')]");
-
-        // API & Documentation accordion
-        public static final By ACCORDION_API_DOCS = By.xpath(
-                        "//button[contains(text(), 'API & Documentation')]");
-
-        // Service Node SSO Management accordion
+        // Service Node SSO Management accordion (old layout; group no longer shown for Enterprise)
         public static final By ACCORDION_SERVICE_NODE_SSO = By.xpath(
                         "//button[contains(text(), 'Service nodes management role SSO')]");
 

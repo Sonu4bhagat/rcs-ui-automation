@@ -1,6 +1,6 @@
-package pages.enterprise;
+package pages.rcs;
 
-import locators.enterprise.MediaLibraryLocators;
+import locators.rcs.MediaLibraryLocators;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;

@@ -1,8 +1,8 @@
-package pages.enterprise;
+package pages.rcs;
 
-import locators.enterprise.AssistantsPageLocators;
-import locators.enterprise.MediaLibraryLocators;
-import locators.enterprise.NavigationLocators;
+import locators.rcs.AssistantsPageLocators;
+import locators.rcs.MediaLibraryLocators;
+import locators.rcs.NavigationLocators;
 import org.openqa.selenium.*;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;

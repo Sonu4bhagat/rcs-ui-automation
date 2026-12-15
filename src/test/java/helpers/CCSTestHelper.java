@@ -17,8 +17,13 @@ import utils.TestUtil;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.regex.Pattern;
 
 /**
  * Helper class for CCS project testing
@@ -88,7 +93,16 @@ public class CCSTestHelper {
             return;
         }
         servicesPage.clickServicesTab();
-        servicesPage.clickServiceCardViewDetails("CCS");
+        // On slow staging loads the View Details click can land before the page reacts to it - retry once
+        for (int attempt = 1; attempt <= 2; attempt++) {
+            servicesPage.clickServiceCardViewDetails("CCS");
+            try {
+                new WebDriverWait(driver, Duration.ofSeconds(20)).until(ExpectedConditions.urlContains("/services/CCS"));
+                break;
+            } catch (TimeoutException e) {
+                System.out.println("[WARN] CCS View Details did not open the account list (attempt " + attempt + ")");
+            }
+        }
         servicesPage.waitForServiceDetailsPageLoad();
         System.out.println("Navigated to CCS service account list");
     }
@@ -352,6 +366,143 @@ public class CCSTestHelper {
         }
         System.out.println("No Part C queue found in the Queue list");
         return null;
+    }
+
+    // ==================== Cleanup: delete with verification ====================
+    // Each returns the outcome for the cleanup report: "DELETED" or "NOT DELETED - <reason>".
+
+    public static final String DELETED = "DELETED";
+
+    /** Deletes the campaign {@code name} and waits until the (reloaded) Campaign list no longer shows it. */
+    public String deleteCampaignVerified(pages.ccs.CCSCampaignPage campaignPage, String name) {
+        String messages;
+        try {
+            messages = campaignPage.deleteCampaign(name);
+        } catch (RuntimeException e) {
+            return "NOT DELETED - " + e.getMessage();
+        }
+        System.out.println("Delete campaign " + name + ": " + messages);
+        // The Campaign list keeps showing a deleted campaign until the page is reloaded - reload before each check
+        int stillListed = waitUntilNotListed(() -> {
+            ccsLivePage.refresh();
+            campaignPage.waitForCampaignList();
+            return campaignPage.searchCampaignsByName(name);
+        }, 60);
+        campaignPage.clearSearch();
+        return logOutcome("campaign " + name, stillListed, messages);
+    }
+
+    /** Deletes the queue {@code name} and waits until the Queue list no longer shows it. */
+    public String deleteQueueVerified(pages.ccs.CCSQueuePage queuePage, String name) {
+        String messages;
+        try {
+            messages = queuePage.deleteQueue(name);
+        } catch (RuntimeException e) {
+            return "NOT DELETED - " + e.getMessage();
+        }
+        System.out.println("Delete queue " + name + ": " + messages);
+        int stillListed = waitUntilNotListed(() -> queuePage.searchQueuesByName(name), 20);
+        queuePage.clearSearch();
+        return logOutcome("queue " + name, stillListed, messages);
+    }
+
+    /** Deletes the user whose Username is {@code email} (exactly one match) and waits until it is no longer listed. */
+    public String deleteAgentVerified(CCSUsersPage usersPage, String email) {
+        int rows = usersPage.searchUsers(CCSUsersPageLocators.SEARCH_BY_USER_NAME, email);
+        if (rows != 1) {
+            usersPage.clearSearch();
+            return "NOT DELETED - expected exactly one user, found " + rows;
+        }
+        String deleted = usersPage.deleteUserAtRow(1);
+        Assert.assertEquals(deleted, email, "Deleted a different user");
+        usersPage.clearSearch();
+        int stillListed = waitUntilNotListed(() -> usersPage.searchUsers(CCSUsersPageLocators.SEARCH_BY_USER_NAME, email), 20);
+        usersPage.clearSearch();
+        return logOutcome("agent " + email, stillListed, "");
+    }
+
+    private static String logOutcome(String record, int stillListed, String messages) {
+        if (stillListed == 0) {
+            ExtentReportManager.logPass("Deleted " + record);
+            return DELETED;
+        }
+        return "NOT DELETED - still listed" + (messages.isEmpty() ? "" : " (" + messages + ")");
+    }
+
+    // ==================== Cleanup: leftover automation records ====================
+    // Only records matching the exact shapes the CCS tests create ("CCS <type> " + TestUtil.getRandomName(5)) are
+    // treated as automation leftovers; lists show the names in Title Case.
+
+    private static final Pattern AUTOMATION_CAMPAIGN = Pattern.compile("(?i)CCS Campaign [A-Za-z]{5}");
+    private static final Pattern AUTOMATION_QUEUE = Pattern.compile("(?i)CCS Queue [A-Za-z]{5}");
+    private static final Pattern AUTOMATION_AGENT = Pattern.compile("(?i)CCS Agent [A-Za-z]{5}");
+    private static final String AUTOMATION_DESCRIPTION = "created by ccs automation";
+    private static final int MAX_CLEANUP_ROUNDS = 10;
+
+    /** Leftover automation campaigns: Campaign Name "CCS Campaign" + 5 letters. */
+    public List<String> findLeftoverCampaigns(pages.ccs.CCSCampaignPage campaignPage) {
+        List<String> names = new ArrayList<>();
+        for (String name : campaignPage.getListedCampaignNames("CCS Campaign")) {
+            if (AUTOMATION_CAMPAIGN.matcher(name.trim()).matches()) {
+                names.add(name.trim());
+            }
+        }
+        return names;
+    }
+
+    /** Leftover automation queues: Name "CCS Queue" + 5 letters and Description "Created by CCS automation ...". */
+    public List<String> findLeftoverQueues(pages.ccs.CCSQueuePage queuePage) {
+        List<String> names = new ArrayList<>();
+        for (Map<String, String> queue : queuePage.getListedQueues("CCS Queue")) {
+            String name = queue.get(locators.ccs.CCSQueuePageLocators.COL_NAME).trim();
+            String description = queue.get(locators.ccs.CCSQueuePageLocators.COL_DESCRIPTION).trim().toLowerCase();
+            if (AUTOMATION_QUEUE.matcher(name).matches() && description.startsWith(AUTOMATION_DESCRIPTION)) {
+                names.add(name);
+            }
+        }
+        return names;
+    }
+
+    /**
+     * Usernames of leftover automation agents: Name "CCS Agent" + 5 letters, Role Agent and a plus-alias Username
+     * of {@code automationEmail}. Returns null when {@code automationEmail} is not configured (agents cannot be
+     * identified safely).
+     */
+    public List<String> findLeftoverAgents(CCSUsersPage usersPage, String automationEmail) {
+        if (automationEmail == null || !automationEmail.contains("@")) {
+            return null;
+        }
+        String aliasPrefix = automationEmail.split("@", 2)[0].split("\\+", 2)[0].toLowerCase() + "+";
+        List<String> emails = new ArrayList<>();
+        for (Map<String, String> user : usersPage.getListedUsers(CCSUsersPageLocators.SEARCH_BY_NAME, "CCS Agent")) {
+            String name = user.get(CCSUsersPageLocators.COL_NAME).trim();
+            String username = user.get(CCSUsersPageLocators.COL_USERNAME).trim();
+            if (AUTOMATION_AGENT.matcher(name).matches() && user.get(CCSUsersPageLocators.COL_ROLE).trim().equalsIgnoreCase("Agent")
+                    && username.toLowerCase().startsWith(aliasPrefix)) {
+                emails.add(username);
+            }
+        }
+        return emails;
+    }
+
+    /**
+     * Finds and deletes leftover records round by round (a list may show only its first page) until none is found,
+     * only failed ones remain, or the round limit is reached. Returns record -> outcome ("DELETED" / "NOT DELETED - ...").
+     */
+    public Map<String, String> deleteLeftovers(Supplier<List<String>> finder, Function<String, String> deleter) {
+        Map<String, String> outcomes = new LinkedHashMap<>();
+        for (int round = 1; round <= MAX_CLEANUP_ROUNDS; round++) {
+            List<String> targets = new ArrayList<>(finder.get());
+            targets.removeIf(t -> outcomes.containsKey(t) && !DELETED.equals(outcomes.get(t))); // no retry of a failed record
+            if (targets.isEmpty()) {
+                break;
+            }
+            System.out.println("Leftover records to delete: " + targets);
+            for (String target : targets) {
+                outcomes.put(target, deleter.apply(target));
+            }
+        }
+        return outcomes;
     }
 
     /** Asserts exactly one user with {@code email} is listed with the given Name, Contact, Role Agent and WebRTC. */
