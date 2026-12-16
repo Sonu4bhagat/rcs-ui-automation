@@ -13,17 +13,10 @@
         <listener class-name="utils.AnnotationTransformer"/>
     </listeners>
 
-    <!-- Enterprise login -> Services -> RCS SSO -> assistant creation, search, download, filter, view, edit, logout -->
+    <!-- Enterprise login -> Services -> RCS SSO -> table headers, assistant creation, search, download, filters, view, edit, logout -->
     <test name="RCS Assistant Flow" preserve-order="true">
         <classes>
             <class name="tests.rcs.EnterpriseRCSAssistantFlowTest"/>
-        </classes>
-    </test>
-
-    <!-- Assistants list in the RCS portal -->
-    <test name="RCS Assistant List" preserve-order="true">
-        <classes>
-            <class name="tests.rcs.AssistantListTestCA"/>
         </classes>
     </test>
 

@@ -2,16 +2,15 @@
 
 Generated from the `@Test` annotations in `src/test/java/tests` on 2026-10-23. Regenerate it when tests are added or removed.
 
-**Total:** 305 test cases in 22 test classes.
+**Total:** 303 test cases in 21 test classes.
 
 | Role | Test class | Test cases |
 |---|---|---:|
 | Common (all roles) | `LoginTest` | 6 |
-| RCS project | `AssistantListTestCA` | 5 |
 | Enterprise | `EnterpriseAPIDocumentationTest` | 9 |
 | Enterprise | `EnterpriseControlCenterTabTest` | 11 |
 | Enterprise | `EnterpriseDashboardNavigationTest` | 9 |
-| RCS project | `EnterpriseRCSAssistantFlowTest` | 18 |
+| RCS project | `EnterpriseRCSAssistantFlowTest` | 21 |
 | Enterprise | `EnterpriseRateCardTabTest` | 9 |
 | Enterprise | `EnterpriseReportsTabTest` | 44 |
 | Enterprise | `EnterpriseRolesManagementTest` | 14 |
@@ -43,16 +42,6 @@ Generated from the `@Test` annotations in `src/test/java/tests` on 2026-10-23. R
 | 6 | `testLoginWithBlankUsername` | Validate Error: Username blank, Password present |
 
 ## Enterprise — `tests/enterprise`
-
-### AssistantListTestCA
-
-| # | Test method | Description |
-|---:|---|---|
-| 1 | `verifyAssistantHeadersOrNoData` | — |
-| 2 | `verifyAssistantSearchFunctionality` | — |
-| 3 | `verifyEditAssistantFunctionality` | — |
-| 4 | `verifyAssistantFilterWithCalendarAndStatus` | — |
-| 5 | `verifyAddNewAssistantFunctionality` | — |
 
 ### EnterpriseAPIDocumentationTest
 
@@ -109,17 +98,20 @@ Generated from the `@Test` annotations in `src/test/java/tests` on 2026-10-23. R
 | 5 | `testPerformSSO` | Perform SSO to RCS Portal |
 | 6 | `testValidateRCSPortalRedirection` | Validate RCS Portal redirection |
 | 7 | `testManageAssistantsNavigation` | Navigate to Manage Assistants |
-| 8 | `testAddNewAssistantBasicDetails` | Add New Assistant - Fill Basic Details |
-| 9 | `testBrandingSection` | Upload Branding Images |
-| 10 | `testContactSection` | Fill Contact Details and Submit |
-| 11 | `testPostCreationStatusValidation` | Validate Pending Status after creation |
-| 12 | `testSearchFunctionality` | Search for Assistant |
-| 13 | `testDownloadAssistantList` | Download Assistant List |
-| 14 | `testFilterPendingStatus` | Filter by Pending Status |
-| 15 | `testViewAssistantDetails` | View Assistant Details |
-| 16 | `testEditAssistant` | Edit Assistant |
-| 17 | `testPostUpdateValidation` | Validate Post-Update Changes |
-| 18 | `testLogoutFromRCSPortal` | Logout from RCS SSO workspace |
+| 8 | `testVerifyAssistantTableHeaders` | Verify Manage Assistants table headers (or the no-data message) |
+| 9 | `testAddNewAssistantBasicDetails` | Add New Assistant - Fill Basic Details |
+| 10 | `testBrandingSection` | Upload Branding Images |
+| 11 | `testContactSection` | Fill Contact Details and Submit |
+| 12 | `testPostCreationStatusValidation` | Validate Pending Status after creation |
+| 13 | `testSearchFunctionality` | Search for Assistant |
+| 14 | `testDownloadAssistantList` | Download Assistant List |
+| 15 | `testFilterPendingStatus` | Filter by Pending Status |
+| 16 | `testFilterByDateRangeAndStatus` | Filter by Last 30 Days and a random status |
+| 17 | `testViewAssistantDetails` | View Assistant Details |
+| 18 | `testEditAssistant` | Edit Assistant |
+| 19 | `testPostUpdateValidation` | Validate Post-Update Changes |
+| 20 | `testEditAssistantContactDetails` | Edit name, phone and website; verify preview and stored values |
+| 21 | `testLogoutFromRCSPortal` | Logout from RCS SSO workspace |
 
 ### EnterpriseRateCardTabTest
 

@@ -14,6 +14,7 @@ public class NavigationLocators {
     public static final By CONTROL_CENTER_TAB = By.xpath("//span[contains (text(), 'Control Center')]");
     public static final By ASSISTANT_TAB = By.xpath("//a[@role='tab' and not(@aria-disabled='true')]//span[normalize-space(.)='Assistants']");
     public static final By OCMP_DASHBOARD_HEADER = By.xpath("//h4[text()='Dashboard']");
-    public static final By CONTROL_CENTER_LANDING_HEADER = By.xpath("//h4[contains (text(), 'Manage Assistants')]");
+    // The Manage Assistants page title is now an <h5 class="main_title"> (was <h4>) - accept either
+    public static final By CONTROL_CENTER_LANDING_HEADER = By.xpath("//*[self::h4 or self::h5][contains(normalize-space(.), 'Manage Assistants')]");
     public static final By MANAGE_ASSISTANTS = By.xpath("//span[contains(text(), 'Manage Assistants')]");
 }

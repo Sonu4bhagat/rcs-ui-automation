@@ -2,28 +2,32 @@ package tests.rcs;
 
 import base.BaseTest;
 import helpers.RCSAssistantTestHelper;
+import org.openqa.selenium.TimeoutException;
 import org.testng.Assert;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 import pages.common.LoginPage;
+import pages.rcs.AssistantsPage;
 import pages.rcs.RCSAssistantPage;
 import pages.enterprise.ServicesPage;
 import utils.ScreenshotUtil;
 
+import java.util.Map;
+import java.util.Random;
+
 /**
  * RCS Assistant Flow Test Suite
- * 
- * Flow: Enterprise Login → Services → RCS SSO → Assistant Creation →
- * Pending Status → Search → Download → Filter → View → Edit → Logout
- * 
- * Total: 18 granular test cases
- * 
- * IMPORTANT: This is a NEW test class. No existing tests were modified.
+ *
+ * Flow: Enterprise Login → Services → RCS SSO → Table Headers → Assistant Creation →
+ * Pending Status → Search → Download → Filters → View → Edit → Contact Details Edit → Logout
+ *
+ * Total: 21 granular test cases (tests 8, 16 and 20 were merged in from the former AssistantListTestCA)
  */
 public class EnterpriseRCSAssistantFlowTest extends BaseTest {
 
     private RCSAssistantTestHelper helper;
     private RCSAssistantPage rcsAssistantPage;
+    private AssistantsPage assistantsPage;
     private ServicesPage servicesPage;
     private LoginPage loginPage;
 
@@ -31,11 +35,13 @@ public class EnterpriseRCSAssistantFlowTest extends BaseTest {
     private String createdAssistantName;
     private String updatedAssistantName;
     private String mainWindowHandle;
+    private String assistantListUrl;
 
     @BeforeClass
     public void setupPages() {
         helper = new RCSAssistantTestHelper(driver);
         rcsAssistantPage = helper.getRCSAssistantPage();
+        assistantsPage = new AssistantsPage(driver);
         servicesPage = helper.getServicesPage();
         loginPage = helper.getLoginPage();
         retainSession = true; // Prevent BaseTest from auto-navigating to login
@@ -149,19 +155,36 @@ public class EnterpriseRCSAssistantFlowTest extends BaseTest {
 
         helper.navigateToManageAssistants();
         rcsAssistantPage.waitForTableLoad();
+        assistantListUrl = driver.getCurrentUrl();
         System.out.println("✓ Successfully navigated to Manage Assistants");
     }
 
-    // ==================== 8. Add New Assistant - Basic Details
-    // ====================
-    @Test(priority = 8, description = "Add New Assistant - Fill Basic Details", dependsOnMethods = "testManageAssistantsNavigation")
-    public void testAddNewAssistantBasicDetails() {
+    // ==================== 8. Assistant Table Headers ====================
+    @Test(priority = 8, description = "Verify Manage Assistants table headers (or the no-data message)", dependsOnMethods = "testManageAssistantsNavigation")
+    public void testVerifyAssistantTableHeaders() {
         System.out.println("========================================");
-        System.out.println("TEST 8: Add New Assistant - Basic Details");
+        System.out.println("TEST 8: Verify Assistant Table Headers");
         System.out.println("========================================");
 
-        rcsAssistantPage.clickAddNewAssistant();
-        createdAssistantName = rcsAssistantPage.fillBasicDetails();
+        assistantsPage.waitForListOrNoData();
+
+        if (assistantsPage.isNoAssistantMessageDisplayed()) {
+            System.out.println("✓ No assistants listed - the no-data message is shown");
+        } else {
+            Assert.assertTrue(assistantsPage.verifyAssistantHeaders(), "Not all assistant table headers are displayed");
+            System.out.println("✓ All assistant table headers are displayed");
+        }
+    }
+
+    // ==================== 9. Add New Assistant - Basic Details
+    // ====================
+    @Test(priority = 9, description = "Add New Assistant - Fill Basic Details", dependsOnMethods = "testManageAssistantsNavigation")
+    public void testAddNewAssistantBasicDetails() {
+        System.out.println("========================================");
+        System.out.println("TEST 9: Add New Assistant - Basic Details");
+        System.out.println("========================================");
+
+        createdAssistantName = assistantsPage.startNewAssistantWithBasicDetails();
 
         Assert.assertNotNull(createdAssistantName, "Assistant name should not be null");
         Assert.assertFalse(createdAssistantName.isEmpty(), "Assistant name should not be empty");
@@ -169,44 +192,40 @@ public class EnterpriseRCSAssistantFlowTest extends BaseTest {
         System.out.println("  Created Assistant Name: " + createdAssistantName);
     }
 
-    // ==================== 9. Branding Section ====================
-    @Test(priority = 9, description = "Upload Branding Images", dependsOnMethods = "testAddNewAssistantBasicDetails")
+    // ==================== 10. Branding Section ====================
+    @Test(priority = 10, description = "Upload Branding Images", dependsOnMethods = "testAddNewAssistantBasicDetails")
     public void testBrandingSection() {
         System.out.println("========================================");
-        System.out.println("TEST 9: Upload Branding Images");
+        System.out.println("TEST 10: Upload Branding Images");
         System.out.println("========================================");
 
-        rcsAssistantPage.uploadBrandingImages();
+        assistantsPage.uploadBrandingImagesAndNext();
         ScreenshotUtil.captureScreenshot(driver, "afterBrandingSection");
         System.out.println("✓ Branding images uploaded successfully");
     }
 
-    // ==================== 10. Contact Section ====================
-    @Test(priority = 10, description = "Fill Contact Details and Submit", dependsOnMethods = "testBrandingSection")
+    // ==================== 11. Contact Section ====================
+    @Test(priority = 11, description = "Fill Contact Details and Submit", dependsOnMethods = "testBrandingSection")
     public void testContactSection() {
         System.out.println("========================================");
-        System.out.println("TEST 10: Fill Contact Details and Submit");
+        System.out.println("TEST 11: Fill Contact Details and Submit");
         System.out.println("========================================");
 
-        rcsAssistantPage.fillContactDetailsAndSubmit();
+        assistantsPage.fillContactAndVerificationAndSubmit();
         ScreenshotUtil.captureScreenshot(driver, "afterContactSection");
         System.out.println("✓ Contact details filled and assistant submitted");
     }
 
-    // ==================== 11. Post-Creation Status Validation ====================
-    @Test(priority = 11, description = "Validate Pending Status after creation", dependsOnMethods = "testContactSection")
+    // ==================== 12. Post-Creation Status Validation ====================
+    @Test(priority = 12, description = "Validate Pending Status after creation", dependsOnMethods = "testContactSection")
     public void testPostCreationStatusValidation() {
         System.out.println("========================================");
-        System.out.println("TEST 11: Validate Post-Creation Status");
+        System.out.println("TEST 12: Validate Post-Creation Status");
         System.out.println("========================================");
 
-        // Wait for page to stabilize
-        try {
-            Thread.sleep(2000);
-        } catch (InterruptedException e) {
-        }
-
-        String status = rcsAssistantPage.getCreatedAssistantStatus();
+        // Back to the list (the wizard ends on its Done step), then find the new assistant by search
+        assistantsPage.openAssistantList(assistantListUrl);
+        String status = assistantsPage.getAssistantStatus(createdAssistantName);
         System.out.println("  Assistant Status: " + status);
 
         // Status should be Pending after creation
@@ -218,11 +237,11 @@ public class EnterpriseRCSAssistantFlowTest extends BaseTest {
         System.out.println("✓ Assistant status is Pending as expected");
     }
 
-    // ==================== 12. Search Functionality ====================
-    @Test(priority = 12, description = "Search for Assistant", dependsOnMethods = "testPostCreationStatusValidation")
+    // ==================== 13. Search Functionality ====================
+    @Test(priority = 13, description = "Search for Assistant", dependsOnMethods = "testPostCreationStatusValidation")
     public void testSearchFunctionality() {
         System.out.println("========================================");
-        System.out.println("TEST 12: Search Functionality");
+        System.out.println("TEST 13: Search Functionality");
         System.out.println("========================================");
 
         // Use first 4 characters of the created assistant name
@@ -240,11 +259,11 @@ public class EnterpriseRCSAssistantFlowTest extends BaseTest {
         System.out.println("✓ Search cleared");
     }
 
-    // ==================== 13. Download Assistant List ====================
-    @Test(priority = 13, description = "Download Assistant List", dependsOnMethods = "testSearchFunctionality")
+    // ==================== 14. Download Assistant List ====================
+    @Test(priority = 14, description = "Download Assistant List", dependsOnMethods = "testSearchFunctionality")
     public void testDownloadAssistantList() {
         System.out.println("========================================");
-        System.out.println("TEST 13: Download Assistant List");
+        System.out.println("TEST 14: Download Assistant List");
         System.out.println("========================================");
 
         boolean downloadTriggered = rcsAssistantPage.clickDownloadIcon();
@@ -253,11 +272,11 @@ public class EnterpriseRCSAssistantFlowTest extends BaseTest {
         System.out.println("✓ Download triggered successfully");
     }
 
-    // ==================== 14. Filter - Pending Status ====================
-    @Test(priority = 14, description = "Filter by Pending Status", dependsOnMethods = "testDownloadAssistantList")
+    // ==================== 15. Filter - Pending Status ====================
+    @Test(priority = 15, description = "Filter by Pending Status", dependsOnMethods = "testDownloadAssistantList")
     public void testFilterPendingStatus() {
         System.out.println("========================================");
-        System.out.println("TEST 14: Filter by Pending Status");
+        System.out.println("TEST 15: Filter by Pending Status");
         System.out.println("========================================");
 
         rcsAssistantPage.applyPendingFilter();
@@ -277,76 +296,146 @@ public class EnterpriseRCSAssistantFlowTest extends BaseTest {
         System.out.println("✓ Filter cleared");
     }
 
-    // ==================== 15. View Assistant Details ====================
-    @Test(priority = 15, description = "View Assistant Details", dependsOnMethods = "testFilterPendingStatus")
+    // ==================== 16. Filter - Date Range and Status ====================
+    @Test(priority = 16, description = "Filter by Last 30 Days and a random status", dependsOnMethods = "testManageAssistantsNavigation")
+    public void testFilterByDateRangeAndStatus() {
+        System.out.println("========================================");
+        System.out.println("TEST 16: Filter by Date Range and Status");
+        System.out.println("========================================");
+
+        assistantsPage.openAssistantList(assistantListUrl);
+        try {
+            String selectedStatus = assistantsPage.applyLast30DaysAndRandomStatusFilter();
+            System.out.println("  Selected status: " + selectedStatus);
+
+            if (assistantsPage.isNoAssistantMessageDisplayed()) {
+                System.out.println("✓ Filter applied - no assistants for Last 30 Days / " + selectedStatus);
+            } else {
+                Assert.assertFalse(assistantsPage.getAssistantNameCells().isEmpty(),
+                        "Filtered list shows neither rows nor the no-data message");
+                System.out.println("✓ Filter applied - rows found for Last 30 Days / " + selectedStatus);
+            }
+        } finally {
+            // Leave an unfiltered list for the next steps
+            assistantsPage.openAssistantList(assistantListUrl);
+        }
+    }
+
+    // ==================== 17. View Assistant Details ====================
+    @Test(priority = 17, description = "View Assistant Details", dependsOnMethods = "testFilterPendingStatus")
     public void testViewAssistantDetails() {
         System.out.println("========================================");
-        System.out.println("TEST 15: View Assistant Details");
+        System.out.println("TEST 17: View Assistant Details");
         System.out.println("========================================");
 
-        // First search for our created assistant
-        String searchText = createdAssistantName.substring(0, Math.min(6, createdAssistantName.length()));
-        rcsAssistantPage.searchAssistant(searchText);
+        // Find the assistant this run created, then open its View page
+        assistantsPage.openAssistantList(assistantListUrl);
+        assistantsPage.waitForAssistantInSearch(createdAssistantName);
+        String listedName = assistantsPage.openFirstAssistantView();
+        String viewedName = assistantsPage.getViewedAssistantName();
+        System.out.println("  Listed: " + listedName + ", viewed: " + viewedName);
 
-        try {
-            Thread.sleep(2000);
-        } catch (InterruptedException e) {
-        }
-
-        rcsAssistantPage.clickViewIcon();
-
-        boolean nameMatches = rcsAssistantPage.validateViewedAssistantName();
-        Assert.assertTrue(nameMatches, "Viewed assistant name does not match selected record");
+        Assert.assertTrue(viewedName.equalsIgnoreCase(listedName),
+                "Viewed assistant name '" + viewedName + "' does not match the selected record '" + listedName + "'");
         System.out.println("✓ Assistant details view validated");
     }
 
-    // ==================== 16. Edit Assistant ====================
-    @Test(priority = 16, description = "Edit Assistant", dependsOnMethods = "testViewAssistantDetails")
+    // ==================== 18. Edit Assistant ====================
+    @Test(priority = 18, description = "Edit Assistant", dependsOnMethods = "testViewAssistantDetails")
     public void testEditAssistant() {
         System.out.println("========================================");
-        System.out.println("TEST 16: Edit Assistant");
+        System.out.println("TEST 18: Edit Assistant");
         System.out.println("========================================");
 
-        rcsAssistantPage.clickEditIcon();
-        updatedAssistantName = rcsAssistantPage.updateAllFields();
-        rcsAssistantPage.saveChanges();
+        // Edit the assistant this run created: rename it and save
+        assistantsPage.openAssistantList(assistantListUrl);
+        assistantsPage.waitForAssistantInSearch(createdAssistantName);
+        assistantsPage.openEditAssistantForm();
+        updatedAssistantName = assistantsPage.updateAssistantNameAndNext();
+        assistantsPage.saveUpdatedAssistant();
 
         Assert.assertNotNull(updatedAssistantName, "Updated name should not be null");
         System.out.println("✓ Assistant edited successfully");
         System.out.println("  Updated Name: " + updatedAssistantName);
     }
 
-    // ==================== 17. Post-Update Validation ====================
-    @Test(priority = 17, description = "Validate Post-Update Changes", dependsOnMethods = "testEditAssistant")
+    // ==================== 19. Post-Update Validation ====================
+    @Test(priority = 19, description = "Validate Post-Update Changes", dependsOnMethods = "testEditAssistant")
     public void testPostUpdateValidation() {
         System.out.println("========================================");
-        System.out.println("TEST 17: Validate Post-Update Changes");
+        System.out.println("TEST 19: Validate Post-Update Changes");
         System.out.println("========================================");
 
-        // Wait for list to refresh
-        try {
-            Thread.sleep(2000);
-        } catch (InterruptedException e) {
-        }
+        // New name is listed (the list can take a moment to show it; it shows names in its own letter case)
+        assistantsPage.openAssistantList(assistantListUrl);
+        String listedName = assistantsPage.waitForAssistantInSearch(updatedAssistantName);
+        Assert.assertTrue(listedName.equalsIgnoreCase(updatedAssistantName),
+                "New name not listed. Expected: " + updatedAssistantName + ", listed: " + listedName);
 
-        boolean validationPassed = rcsAssistantPage.validateUpdatedAssistant(updatedAssistantName);
-
-        Assert.assertTrue(validationPassed,
-                "Updated assistant validation failed - new name not found or old name still exists");
+        // Old name is gone
+        Assert.assertFalse(assistantsPage.isAssistantListed(createdAssistantName),
+                "Old name '" + createdAssistantName + "' is still listed after the update");
         System.out.println("✓ Post-update validation passed");
         System.out.println("  New name reflects correctly: " + updatedAssistantName);
     }
 
-    // ==================== 18. Logout from RCS Portal ====================
-    @Test(priority = 18, description = "Logout from RCS SSO workspace", dependsOnMethods = "testPostUpdateValidation")
+    // ==================== 20. Edit Name and Contact Details ====================
+    @Test(priority = 20, description = "Edit name, phone and website; verify preview and stored values", dependsOnMethods = "testManageAssistantsNavigation")
+    public void testEditAssistantContactDetails() {
+        System.out.println("========================================");
+        System.out.println("TEST 20: Edit Name and Contact Details");
+        System.out.println("========================================");
+
+        assistantsPage.openAssistantList(assistantListUrl);
+        try {
+            // Edit the assistant this run created (by its latest name); if it is not listed, edit the first row
+            String target = updatedAssistantName != null ? updatedAssistantName : createdAssistantName;
+            if (target != null) {
+                try {
+                    System.out.println("  Editing this run's assistant: " + assistantsPage.waitForAssistantInSearch(target));
+                } catch (TimeoutException e) {
+                    System.out.println("  '" + target + "' not found by search - editing the first listed assistant");
+                    assistantsPage.openAssistantList(assistantListUrl);
+                }
+            }
+
+            assistantsPage.openEditAssistantForm();
+            String newName = assistantsPage.updateAssistantNameAndNext();
+
+            Random random = new Random();
+            String newMobile = String.format("9%09d", random.nextInt(1_000_000_000)); // always 10 digits
+            String newWebsite = "https://www.example" + random.nextInt(1000) + ".com";
+            Assert.assertTrue(assistantsPage.updateMobileAndWebsiteAndCheckPreview(newMobile, newWebsite),
+                    "New business phone / website not shown in the phone preview");
+            assistantsPage.saveUpdatedAssistant();
+
+            // The list shows names in its own letter case - compare ignoring case
+            String listedName = assistantsPage.waitForAssistantInSearch(newName);
+            Assert.assertTrue(listedName.equalsIgnoreCase(newName),
+                    "Assistant name was not updated. Expected: " + newName + ", listed: " + listedName);
+            updatedAssistantName = newName;
+
+            Map<String, String> saved = assistantsPage.readFirstAssistantDetails();
+            System.out.println("  Stored after update: phone=" + saved.get("phone") + ", website=" + saved.get("website"));
+            Assert.assertEquals(saved.get("phone"), newMobile, "Business phone number was not updated");
+            Assert.assertEquals(saved.get("website"), newWebsite, "Business website was not updated");
+            System.out.println("✓ Name, phone and website updated and stored: " + listedName);
+        } finally {
+            // Leave the Edit form so the logout step starts from the list
+            assistantsPage.openAssistantList(assistantListUrl);
+        }
+    }
+
+    // ==================== 21. Logout from RCS Portal ====================
+    @Test(priority = 21, description = "Logout from RCS SSO workspace", dependsOnMethods = "testPostUpdateValidation")
     public void testLogoutFromRCSPortal() {
         System.out.println("========================================");
-        System.out.println("TEST 18: Logout from RCS Portal");
+        System.out.println("TEST 21: Logout from RCS Portal");
         System.out.println("========================================");
 
-        rcsAssistantPage.logoutFromRCSPortal();
+        assistantsPage.logoutFromRCSPortal();
 
-        boolean isLoggedOut = rcsAssistantPage.isLoggedOut();
+        boolean isLoggedOut = assistantsPage.isLoggedOut();
         Assert.assertTrue(isLoggedOut, "Logout from RCS Portal failed");
         System.out.println("✓ Successfully logged out from RCS Portal");
 
@@ -359,7 +448,7 @@ public class EnterpriseRCSAssistantFlowTest extends BaseTest {
         }
 
         System.out.println("\n========================================");
-        System.out.println("ALL 18 TESTS COMPLETED SUCCESSFULLY!");
+        System.out.println("ALL 21 TESTS COMPLETED SUCCESSFULLY!");
         System.out.println("========================================");
     }
 }

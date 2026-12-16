@@ -16,7 +16,9 @@ public class NavigationPage {
 
     public NavigationPage(WebDriver driver) {
         this.driver = driver;
-        this.wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+        // Same timeouts as the other page objects - staging can take well over 15s to render the Services page
+        int timeout = base.DriverFactory.isHeadlessModeEnabled() ? 45 : 30;
+        this.wait = new WebDriverWait(driver, Duration.ofSeconds(timeout));
     }
 
     public void clickOpenButton() {
@@ -30,8 +32,34 @@ public class NavigationPage {
     }
 
     public void clickViewDetails() {
-        wait.until(ExpectedConditions.elementToBeClickable(NavigationLocators.VIEW_DETAIL_BTN)).click();
+        // Staging sometimes takes well over 30s to render the service cards, and occasionally never does until the
+        // page is reloaded - wait longer, then reload the Services page once before giving up
+        WebElement button = waitForRcsViewDetails();
+        if (button == null) {
+            System.out.println("RCS service card not shown yet - reloading the Services page...");
+            driver.navigate().refresh();
+            button = waitForRcsViewDetails();
+            if (button == null) {
+                throw new TimeoutException("RCS service card 'View Details' button not shown on the Services page");
+            }
+        }
+        ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", button);
+        try {
+            button.click();
+        } catch (ElementClickInterceptedException e) {
+            ((JavascriptExecutor) driver).executeScript("arguments[0].click();", button);
+        }
         System.out.println("Clicked on 'View Details' button.");
+    }
+
+    // The RCS card's View Details button once clickable, or null if it does not show within a minute
+    private WebElement waitForRcsViewDetails() {
+        try {
+            return new WebDriverWait(driver, Duration.ofSeconds(60))
+                    .until(ExpectedConditions.elementToBeClickable(NavigationLocators.VIEW_DETAIL_BTN));
+        } catch (TimeoutException e) {
+            return null;
+        }
     }
 
     public void clickSSORedirectionIcon() {
@@ -79,7 +107,6 @@ public class NavigationPage {
         // Wait for Control Center tab and click it
         //wait.until(ExpectedConditions.presenceOfElementLocated(NavigationLocators.CONTROL_CENTER_TAB));
         wait.until(ExpectedConditions.presenceOfElementLocated(NavigationLocators.MANAGE_ASSISTANTS));
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
        // WebElement controlCenterTab = wait.until(ExpectedConditions.elementToBeClickable(NavigationLocators.CONTROL_CENTER_TAB));
         WebElement controlCenterTab = wait.until(ExpectedConditions.elementToBeClickable(NavigationLocators.MANAGE_ASSISTANTS));
         controlCenterTab.click();

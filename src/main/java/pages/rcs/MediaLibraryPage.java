@@ -15,7 +15,9 @@ public class MediaLibraryPage {
 
     public MediaLibraryPage(WebDriver driver) {
         this.driver = driver;
-        this.wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+        // Same timeouts as the other RCS page objects - staging can be slow to render
+        int timeout = base.DriverFactory.isHeadlessModeEnabled() ? 45 : 30;
+        this.wait = new WebDriverWait(driver, Duration.ofSeconds(timeout));
     }
 
     public boolean isMediaLibraryTabVisible() {
@@ -35,7 +37,10 @@ public class MediaLibraryPage {
     public boolean isMediaLibraryPageLoaded() {
         try {
             // Wait for some element that confirms the Media Library page is loaded
-            return wait.until(ExpectedConditions.urlContains("media-library"));
+            // The Media Library route is now /media/all (it used to be .../media-library)
+            return wait.until(ExpectedConditions.or(
+                    ExpectedConditions.urlContains("/media/"),
+                    ExpectedConditions.urlContains("media-library")));
         } catch (Exception e) {
             return false;
         }
