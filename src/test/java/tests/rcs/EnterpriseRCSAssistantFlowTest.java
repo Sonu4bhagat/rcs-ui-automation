@@ -135,7 +135,12 @@ public class EnterpriseRCSAssistantFlowTest extends BaseTest {
                 "Pending filter listed other statuses: " + result.statuses());
     }
 
-    @Test(priority = 16, description = "Filter by Last 30 Days and a random status", dependsOnMethods = "testManageAssistantsNavigation")
+    // TestNG orders by dependencies before priority: depending only on testManageAssistantsNavigation let this
+    // run in the middle of the Add New Assistant wizard (between Basic Details and Branding), and its return to the
+    // list threw the half-filled form away - Branding then failed on #coverImg. Depending on testFilterPendingStatus
+    // keeps it in its place; alwaysRun keeps it running when the creation chain fails, as before.
+    @Test(priority = 16, description = "Filter by Last 30 Days and a random status", dependsOnMethods = {
+            "testManageAssistantsNavigation", "testFilterPendingStatus" }, alwaysRun = true)
     public void testFilterByDateRangeAndStatus() {
         FilterResult result = helper.filterByLast30DaysAndRandomStatus();
         Assert.assertTrue(result.rowCount() > 0 || result.noDataShown(),
@@ -168,7 +173,10 @@ public class EnterpriseRCSAssistantFlowTest extends BaseTest {
                 "Old name '" + createdAssistantName + "' is still listed after the update");
     }
 
-    @Test(priority = 20, description = "Edit name, phone and website; verify preview and stored values", dependsOnMethods = "testManageAssistantsNavigation")
+    // Same reason as testFilterByDateRangeAndStatus: run after the main edit chain, not inside the create wizard.
+    // alwaysRun keeps it running when that chain fails (it then edits the first listed assistant).
+    @Test(priority = 20, description = "Edit name, phone and website; verify preview and stored values", dependsOnMethods = {
+            "testManageAssistantsNavigation", "testPostUpdateValidation" }, alwaysRun = true)
     public void testEditAssistantContactDetails() {
         String target = updatedAssistantName != null ? updatedAssistantName : createdAssistantName;
         ContactEditResult result = helper.editNameAndContactDetails(target);
@@ -183,7 +191,9 @@ public class EnterpriseRCSAssistantFlowTest extends BaseTest {
 
     // ==================== Logout ====================
 
-    @Test(priority = 21, description = "Logout from RCS SSO workspace", dependsOnMethods = "testPostUpdateValidation")
+    // Also waits for testEditAssistantContactDetails, so the logout can never run before it
+    @Test(priority = 21, description = "Logout from RCS SSO workspace", dependsOnMethods = {
+            "testPostUpdateValidation", "testEditAssistantContactDetails" })
     public void testLogoutFromRCSPortal() {
         assistantsPage.logoutFromRCSPortal();
         Assert.assertTrue(assistantsPage.isLoggedOut(), "Logout from RCS Portal failed");
