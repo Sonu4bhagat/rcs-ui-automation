@@ -20,6 +20,14 @@
         </classes>
     </test>
 
+    <!-- Enterprise login -> RCS SSO -> Templates: list, search, filter, refresh, Plain Text / Rich Text / Rich Card
+         creation, view details, Last 7 Days, delete the 3 latest Pending templates of this run, logout -->
+    <test name="RCS Template Flow" preserve-order="true">
+        <classes>
+            <class name="tests.rcs.RCSTemplateFlowTest"/>
+        </classes>
+    </test>
+
     <!-- Media Library in the RCS portal -->
     <test name="RCS Media Library" preserve-order="true">
         <classes>

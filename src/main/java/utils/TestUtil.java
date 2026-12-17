@@ -14,6 +14,22 @@ public class TestUtil {
         return sb.toString();
     }
 
+    /**
+     * Random lowercase alphanumeric text of the given length that starts with a letter (e.g. "k3x9qa").
+     * Suits fields that accept only lowercase letters, numbers and underscores, such as RCS template names.
+     */
+    public static String getRandomLowercaseAlphanumeric(int length) {
+        String letters = "abcdefghijklmnopqrstuvwxyz";
+        String chars = letters + "0123456789";
+        java.util.concurrent.ThreadLocalRandom random = java.util.concurrent.ThreadLocalRandom.current();
+        StringBuilder sb = new StringBuilder(length);
+        sb.append(letters.charAt(random.nextInt(letters.length())));
+        for (int i = 1; i < length; i++) {
+            sb.append(chars.charAt(random.nextInt(chars.length())));
+        }
+        return sb.toString();
+    }
+
     public static String getRandomPhoneNumber() {
         Random random = new Random();
         long number = 1000000000L + (long)(random.nextDouble() * 8999999999L);
