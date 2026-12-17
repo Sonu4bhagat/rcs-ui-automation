@@ -30,6 +30,23 @@ public class TestUtil {
         return sb.toString();
     }
 
+    /**
+     * Random number of exactly {@code length} digits, without a leading zero (e.g. 5 -> "58204").
+     */
+    public static String getRandomDigits(int length) {
+        if (length < 1 || length > 18) {
+            throw new IllegalArgumentException("length must be 1-18: " + length);
+        }
+        long min = (long) Math.pow(10, length - 1);
+        long max = (long) Math.pow(10, length);
+        return String.valueOf(java.util.concurrent.ThreadLocalRandom.current().nextLong(min, max));
+    }
+
+    /** Random five-digit number (10000-99999), e.g. for RCS campaign names. */
+    public static String getRandomFiveDigitNumber() {
+        return getRandomDigits(5);
+    }
+
     public static String getRandomPhoneNumber() {
         Random random = new Random();
         long number = 1000000000L + (long)(random.nextDouble() * 8999999999L);

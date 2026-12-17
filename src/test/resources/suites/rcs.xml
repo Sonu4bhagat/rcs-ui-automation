@@ -28,6 +28,16 @@
         </classes>
     </test>
 
+    <!-- Enterprise login -> RCS SSO -> Campaign: list, search, download, Jio filter, Setup Campaign (five-digit name,
+         category / assistant, contacts CSV, approved template, capability check), Save Draft, Edit, Send, status
+         refresh, Last 7 Days, View, Export Campaign Report, Clone a Completed campaign, logout.
+         Sends two campaigns per run to the numbers in src/main/resources/campaign_contacts.csv -->
+    <test name="RCS Campaign Flow" preserve-order="true">
+        <classes>
+            <class name="tests.rcs.RCSCampaignFlowTest"/>
+        </classes>
+    </test>
+
     <!-- Media Library in the RCS portal -->
     <test name="RCS Media Library" preserve-order="true">
         <classes>
