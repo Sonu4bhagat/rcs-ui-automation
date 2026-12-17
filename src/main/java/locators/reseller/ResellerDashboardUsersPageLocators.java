@@ -81,4 +81,9 @@ public class ResellerDashboardUsersPageLocators {
                                 + "]//button[contains(@mattooltip, 'Service') or contains(@mattooltip, 'Manage')] | " +
                                 "(//table//tbody//tr)[" + row + "]//button[last()]");
         }
+
+        /** Any element whose own text is exactly {@code text} (e.g. the organisation name heading). */
+        public static By getElementWithExactText(String text) {
+                return By.xpath("//*[normalize-space(text())='" + text + "']");
+        }
 }

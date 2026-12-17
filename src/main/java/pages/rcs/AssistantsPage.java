@@ -37,6 +37,34 @@ public class AssistantsPage {
         this.wait = new WebDriverWait(driver, Duration.ofSeconds(timeout));
     }
 
+    // ==================== RCS portal ====================
+
+    /** True when the browser is on the RCS portal (its side menu with Manage Assistants is shown). */
+    public boolean isOnRCSPortal() {
+        try {
+            wait.until(ExpectedConditions.visibilityOfElementLocated(AssistantsPageLocators.MANAGE_ASSISTANTS_MENU));
+            return true;
+        } catch (org.openqa.selenium.TimeoutException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Opens Manage Assistants from the RCS portal side menu (or its route when the menu cannot be clicked) and
+     * waits for the list. Returns the list URL, which {@link #openAssistantList(String)} reloads later.
+     */
+    public String navigateToManageAssistants() {
+        try {
+            wait.until(ExpectedConditions.elementToBeClickable(AssistantsPageLocators.MANAGE_ASSISTANTS_MENU)).click();
+        } catch (org.openqa.selenium.TimeoutException e) {
+            java.net.URI current = java.net.URI.create(driver.getCurrentUrl());
+            driver.get(current.getScheme() + "://" + current.getAuthority() + AssistantsPageLocators.ASSISTANT_LIST_PATH);
+        }
+        wait.until(ExpectedConditions.visibilityOfElementLocated(AssistantsPageLocators.LIST_PAGE_TITLE));
+        waitForListOrNoData();
+        return driver.getCurrentUrl();
+    }
+
     // ==================== List ====================
 
     public WebElement getSearchBox() {
@@ -125,8 +153,12 @@ public class AssistantsPage {
         if (!text.isEmpty()) {
             search.sendKeys(text);
         }
+        pause(3000);
+    }
+
+    private void pause(long millis) {
         try {
-            Thread.sleep(3000);
+            Thread.sleep(millis);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
@@ -157,6 +189,22 @@ public class AssistantsPage {
     public String applyLast30DaysAndRandomStatusFilter() {
         wait.until(ExpectedConditions.elementToBeClickable(AssistantsPageLocators.CALENDAR_ICON)).click();
         wait.until(ExpectedConditions.elementToBeClickable(AssistantsPageLocators.LAST_30_DAYS)).click();
+        return filterByStatus(options -> options.get(new Random().nextInt(options.size())));
+    }
+
+    /**
+     * Filters the list by the approval status whose name contains the given text (ignoring case, e.g. "Pending")
+     * and waits for the list to reload. Returns the status selected.
+     */
+    public String applyStatusFilter(String status) {
+        return filterByStatus(options -> options.stream()
+                .filter(o -> o.getText().toLowerCase().contains(status.toLowerCase())).findFirst()
+                .orElseThrow(() -> new IllegalStateException("No '" + status + "' option in the Status filter. Options: "
+                        + options.stream().map(o -> o.getText().trim()).toList())));
+    }
+
+    // Opens Filters > Status, clicks the option the chooser picks, applies the filter and returns the option's name
+    private String filterByStatus(java.util.function.Function<List<WebElement>, WebElement> chooser) {
         wait.until(ExpectedConditions.elementToBeClickable(AssistantsPageLocators.FILTER_BUTTON)).click();
         wait.until(ExpectedConditions.elementToBeClickable(AssistantsPageLocators.STATUS_DROPDOWN)).click();
 
@@ -165,17 +213,52 @@ public class AssistantsPage {
         if (statusOptions.isEmpty()) {
             throw new IllegalStateException("No status options found in the Status filter");
         }
-        WebElement randomStatus = statusOptions.get(new Random().nextInt(statusOptions.size()));
-        String selectedStatus = randomStatus.getText().trim();
-        randomStatus.click();
+        WebElement option = chooser.apply(statusOptions);
+        String selectedStatus = option.getText().trim();
+        option.click();
 
         wait.until(ExpectedConditions.elementToBeClickable(AssistantsPageLocators.APPLY_FILTER_BUTTON)).click();
-        try {
-            Thread.sleep(3000); // let the filtered list load
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
+        pause(3000); // let the filtered list load
         return selectedStatus;
+    }
+
+    /** Status text of every listed row (empty when the list shows no rows). */
+    public List<String> getListedStatuses() {
+        return driver.findElements(AssistantsPageLocators.ROW_STATUS_CELLS).stream()
+                .map(e -> e.getText().trim()).toList();
+    }
+
+    /** Types into the list's search box and waits for the list to reload. */
+    public void searchAssistants(String text) {
+        searchFor(text);
+    }
+
+    /** Empties the list's search box and waits for the list to reload. */
+    public void clearSearch() {
+        searchFor("");
+    }
+
+    /**
+     * True when every listed assistant name contains the text (ignoring case), or when nothing is listed and the
+     * no-data message is shown.
+     */
+    public boolean doListedNamesContain(String text) {
+        List<WebElement> names = getAssistantNameCells();
+        if (names.isEmpty()) {
+            return isNoAssistantMessageDisplayed();
+        }
+        return names.stream().allMatch(e -> e.getText().toLowerCase().contains(text.toLowerCase()));
+    }
+
+    /** Clicks the list's Download button. Returns false when the button is not available. */
+    public boolean downloadAssistantList() {
+        try {
+            wait.until(ExpectedConditions.elementToBeClickable(AssistantsPageLocators.DOWNLOAD_BUTTON)).click();
+            pause(2000); // let the download start
+            return true;
+        } catch (org.openqa.selenium.TimeoutException e) {
+            return false;
+        }
     }
 
     // ==================== Add New Assistant ====================
@@ -230,7 +313,10 @@ public class AssistantsPage {
         confirmUploadIfAsked();
         wait.until(ExpectedConditions.elementToBeClickable(AssistantsPageLocators.SUBMIT_BUTTON)).click();
 
-        wait.until(ExpectedConditions.visibilityOfElementLocated(AssistantsPageLocators.SUCCESS_MESSAGE));
+        // Submit shows a spinner while the assistant is saved - leaving the page before the Done step opens
+        // cancels the save, so wait for the success message (saving can take well over the usual wait)
+        new WebDriverWait(driver, EDIT_STEP_TIMEOUT)
+                .until(ExpectedConditions.visibilityOfElementLocated(AssistantsPageLocators.SUCCESS_MESSAGE));
         System.out.println("Assistant submitted for approval");
     }
 

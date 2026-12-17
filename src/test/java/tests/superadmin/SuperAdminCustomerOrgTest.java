@@ -6,16 +6,12 @@ import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 import pages.superadmin.CustomerOrgPage;
 import pages.common.LoginPage;
-import java.time.Duration;
+import utils.TestUtil;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import org.openqa.selenium.By;
-import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebElement;
-import org.openqa.selenium.support.ui.ExpectedConditions;
-import org.openqa.selenium.support.ui.WebDriverWait;
 
 public class SuperAdminCustomerOrgTest extends BaseTest {
 
@@ -31,7 +27,6 @@ public class SuperAdminCustomerOrgTest extends BaseTest {
     public void testLoginAndNavigation() throws InterruptedException {
         LoginPage loginPage = new LoginPage(driver);
         CustomerOrgPage customerOrgPage = new CustomerOrgPage(driver);
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
 
         System.out.println("Step 1: Logging in as SuperAdmin...");
         loginPage.loginWithSuperAdminCredentials();
@@ -48,11 +43,10 @@ public class SuperAdminCustomerOrgTest extends BaseTest {
     @Test(priority = 2, description = "Comprehensive Table Header Validation", dependsOnMethods = "testLoginAndNavigation")
     public void testTableHeaders() throws InterruptedException {
         CustomerOrgPage customerOrgPage = new CustomerOrgPage(driver);
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
         System.out.println("Validating Table Header regression cases...");
 
         // Wait for table to be visible
-        wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath("//table")));
+        customerOrgPage.waitForTableVisible();
         Thread.sleep(500);
 
         java.util.List<String> detectedHeaders = customerOrgPage.getTableHeaderTexts();
@@ -73,29 +67,19 @@ public class SuperAdminCustomerOrgTest extends BaseTest {
             softAssert.assertTrue(found, "Header '" + expected + "' not found. Found: " + detectedHeaders);
         }
         // RM and AM should sit between Org Level and Status
-        int orgLevel = indexOfIgnoreCase(detectedHeaders, "Org Level");
-        int rm = indexOfIgnoreCase(detectedHeaders, "RM");
-        int am = indexOfIgnoreCase(detectedHeaders, "AM");
-        int status = indexOfIgnoreCase(detectedHeaders, "Status");
+        int orgLevel = TestUtil.indexOfIgnoreCase(detectedHeaders, "Org Level");
+        int rm = TestUtil.indexOfIgnoreCase(detectedHeaders, "RM");
+        int am = TestUtil.indexOfIgnoreCase(detectedHeaders, "AM");
+        int status = TestUtil.indexOfIgnoreCase(detectedHeaders, "Status");
         softAssert.assertTrue(orgLevel >= 0 && orgLevel < rm && rm < am && am < status,
                 "Expected column order Org Level, RM, AM, Status. Found: " + detectedHeaders);
         softAssert.assertAll();
         System.out.println("✓ All table headers validated (including RM and AM)");
     }
 
-    private static int indexOfIgnoreCase(List<String> list, String value) {
-        for (int i = 0; i < list.size(); i++) {
-            if (list.get(i).equalsIgnoreCase(value)) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
     @Test(priority = 3, description = "Filter Enterprise and Redirect to Overview with Wallet Check", dependsOnMethods = "testTableHeaders")
     public void testEnterpriseDrillDown() throws InterruptedException {
         CustomerOrgPage customerOrgPage = new CustomerOrgPage(driver);
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
         System.out.println("Step 3: Filtering Enterprise and drilling down...");
 
         Thread.sleep(500); // Wait before applying filter
@@ -121,11 +105,9 @@ public class SuperAdminCustomerOrgTest extends BaseTest {
     @Test(priority = 4, description = "Verify Wallet Table and Search", dependsOnMethods = "testEnterpriseDrillDown")
     public void testWalletTableAndSearch() throws InterruptedException {
         CustomerOrgPage customerOrgPage = new CustomerOrgPage(driver);
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
         System.out.println("Step 4: Verifying Wallet Table and search...");
 
-        WebElement walletSearchField = wait.until(ExpectedConditions.presenceOfElementLocated(
-                By.xpath("//input[contains(@placeholder, 'Search') or @type='search']")));
+        WebElement walletSearchField = customerOrgPage.waitForSearchField();
         Thread.sleep(500);
         Assert.assertTrue(walletSearchField.isDisplayed(), "Search field should be visible");
         customerOrgPage.searchWallet("Test Search");
@@ -179,20 +161,11 @@ public class SuperAdminCustomerOrgTest extends BaseTest {
     @Test(priority = 7, description = "Navigate to Profile Tab", dependsOnMethods = "testOrganizationDetailsTab", alwaysRun = true)
     public void testNavigateToProfileTab() throws InterruptedException {
         CustomerOrgPage customerOrgPage = new CustomerOrgPage(driver);
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
 
         System.out.println("Navigating to Profile tab...");
 
         // Clear any previous search or filters from Organization Details tab
-        try {
-            WebElement searchBox = driver.findElement(By.xpath("//input[contains(@placeholder, 'Search')]"));
-            if (searchBox.isDisplayed()) {
-                searchBox.clear();
-                Thread.sleep(500);
-            }
-        } catch (Exception e) {
-            // No search box, continue
-        }
+        customerOrgPage.clearSearchBoxIfPresent();
 
         Thread.sleep(500); // Wait before navigation
         customerOrgPage.navigateToProfileTab();
@@ -206,11 +179,10 @@ public class SuperAdminCustomerOrgTest extends BaseTest {
     @Test(priority = 8, description = "Verify Profile Table Headers", dependsOnMethods = "testNavigateToProfileTab", alwaysRun = true)
     public void testProfileTableHeaders() throws InterruptedException {
         CustomerOrgPage customerOrgPage = new CustomerOrgPage(driver);
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
 
         System.out.println("Verifying Profile table headers...");
         Thread.sleep(500); // Wait for table to be ready
-        wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath("//table")));
+        customerOrgPage.waitForTableVisible();
 
         List<String> headers = customerOrgPage.getProfileTableHeaders();
         System.out.println("Detected Headers: " + headers);
@@ -238,8 +210,7 @@ public class SuperAdminCustomerOrgTest extends BaseTest {
 
         // Check if table has rows first
         try {
-            List<WebElement> rows = driver.findElements(By.xpath("//table//tbody//tr"));
-            if (rows.isEmpty()) {
+            if (customerOrgPage.getTableBodyRowCount() == 0) {
                 System.out.println("⚠ No rows in Profile table, skipping Edit button test");
                 return;
             }
@@ -259,8 +230,7 @@ public class SuperAdminCustomerOrgTest extends BaseTest {
 
         // Check if table has rows first
         try {
-            List<WebElement> rows = driver.findElements(By.xpath("//table//tbody//tr"));
-            if (rows.isEmpty()) {
+            if (customerOrgPage.getTableBodyRowCount() == 0) {
                 System.out.println("⚠ No rows in Profile table, skipping View icon test");
                 return;
             }
@@ -279,18 +249,7 @@ public class SuperAdminCustomerOrgTest extends BaseTest {
         } finally {
             // Always return to the Profiles list, so the Search / Filter / Add New tests that follow
             // don't run on the view page (View opens a separate page, older UI used a modal)
-            if (driver.getCurrentUrl().contains("/profile/view/")) {
-                driver.navigate().back();
-                new WebDriverWait(driver, Duration.ofSeconds(15)).until(ExpectedConditions
-                        .visibilityOfElementLocated(locators.superadmin.CustomerOrgPageLocators.PROFILE_SEARCH_FIELD));
-            } else {
-                try {
-                    driver.findElement(By.tagName("body")).sendKeys(Keys.ESCAPE);
-                    Thread.sleep(500);
-                } catch (Exception e) {
-                    // No modal open
-                }
-            }
+            customerOrgPage.returnToProfilesListFromView();
         }
 
         Assert.assertTrue(contentVisible, "Profile details should be shown after clicking the View icon");
@@ -330,7 +289,6 @@ public class SuperAdminCustomerOrgTest extends BaseTest {
     @Test(priority = 14, description = "Verify Roles tab is visible and accessible", dependsOnMethods = "testNavigateToProfileTab", alwaysRun = true)
     public void testRolesTabVisibility() throws InterruptedException {
         CustomerOrgPage page = new CustomerOrgPage(driver);
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
 
         Thread.sleep(1000); // Wait before starting roles tab tests
 
@@ -360,11 +318,10 @@ public class SuperAdminCustomerOrgTest extends BaseTest {
     @Test(priority = 15, description = "Validate Roles table headers and structure", dependsOnMethods = "testRolesTabVisibility", alwaysRun = true)
     public void testRolesTableHeaders() throws InterruptedException {
         CustomerOrgPage page = new CustomerOrgPage(driver);
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
 
         System.out.println("Validating Roles table headers...");
         Thread.sleep(500); // Wait for table to be ready
-        wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath("//table")));
+        page.waitForTableVisible();
 
         List<String> headers = page.getRolesTableHeaders();
         System.out.println("Detected Headers: " + headers);
@@ -387,7 +344,6 @@ public class SuperAdminCustomerOrgTest extends BaseTest {
     @Test(priority = 16, description = "Verify Edit icon clickability for roles", dependsOnMethods = "testRolesTabVisibility", alwaysRun = true)
     public void testRolesEditIconClickable() throws InterruptedException {
         CustomerOrgPage page = new CustomerOrgPage(driver);
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
 
         System.out.println("Verifying Roles Edit icon clickability...");
         Thread.sleep(500); // Wait for page to be ready
@@ -411,9 +367,7 @@ public class SuperAdminCustomerOrgTest extends BaseTest {
         System.out.println("✓ Edit icon is clickable and navigates correctly");
 
         // Navigate back to roles list
-        driver.navigate().back();
-        Thread.sleep(2000); // Wait for navigation back to complete
-        wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath("//table")));
+        page.navigateBackToTable();
     }
 
     @Test(priority = 17, description = "Verify View icon clickability for roles", dependsOnMethods = {
@@ -445,7 +399,7 @@ public class SuperAdminCustomerOrgTest extends BaseTest {
 
         // Close modal or navigate back
         try {
-            driver.findElement(By.tagName("body")).sendKeys(Keys.ESCAPE);
+            page.pressEscape();
             Thread.sleep(500);
         } catch (Exception e) {
             driver.navigate().back();
@@ -511,7 +465,6 @@ public class SuperAdminCustomerOrgTest extends BaseTest {
     @Test(priority = 20, description = "Apply Active status filter", dependsOnMethods = "testRolesTabVisibility", alwaysRun = true)
     public void testRolesFilterActive() throws InterruptedException {
         CustomerOrgPage page = new CustomerOrgPage(driver);
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
 
         System.out.println("Testing Active status filter...");
 
@@ -578,7 +531,6 @@ public class SuperAdminCustomerOrgTest extends BaseTest {
     @Test(priority = 22, description = "Verify Add New button functionality", dependsOnMethods = "testRolesTabVisibility", alwaysRun = true)
     public void testRolesAddNewButton() throws InterruptedException {
         CustomerOrgPage page = new CustomerOrgPage(driver);
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
 
         System.out.println("Verifying Add New Role button...");
         Thread.sleep(500); // Wait before interaction
@@ -591,15 +543,12 @@ public class SuperAdminCustomerOrgTest extends BaseTest {
         System.out.println("✓ Add New button is functional and navigates to role creation page");
 
         // Navigate back to roles list
-        driver.navigate().back();
-        Thread.sleep(2000); // Wait for navigation back
-        wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath("//table")));
+        page.navigateBackToTable();
     }
 
     @Test(priority = 23, description = "Validate section header structure in Add/Edit role form", dependsOnMethods = "testRolesAddNewButton")
     public void testRoleFormSectionHeaders() throws InterruptedException {
         CustomerOrgPage page = new CustomerOrgPage(driver);
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
 
         System.out.println("Validating role form section header structure...");
 
@@ -629,29 +578,10 @@ public class SuperAdminCustomerOrgTest extends BaseTest {
         System.out.println("✓ Form section header structure validated. No duplicates found.");
 
         // Close any offcanvas/modal that might be open
-        try {
-            // Try pressing ESC to close
-            driver.findElement(By.tagName("body")).sendKeys(Keys.ESCAPE);
-            Thread.sleep(500);
-
-            // Try clicking close button if exists
-            List<WebElement> closeButtons = driver.findElements(By.xpath(
-                    "//button[contains(@class, 'close') or contains(@class, 'btn-close') or @aria-label='Close']"));
-            for (WebElement closeBtn : closeButtons) {
-                if (closeBtn.isDisplayed()) {
-                    closeBtn.click();
-                    Thread.sleep(300);
-                    break;
-                }
-            }
-        } catch (Exception e) {
-            // Ignore if no modal to close
-        }
+        page.closeFormOverlayIfOpen();
 
         // Navigate back
-        driver.navigate().back();
-        Thread.sleep(2000); // Wait for navigation back
-        wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath("//table")));
+        page.navigateBackToTable();
 
         // Ensure any backdrop is removed
         Thread.sleep(500);
@@ -666,45 +596,13 @@ public class SuperAdminCustomerOrgTest extends BaseTest {
         LoginPage loginPage = new LoginPage(driver);
         System.out.println("Step 6: Logging out...");
 
+        CustomerOrgPage customerOrgPage = new CustomerOrgPage(driver);
+
         // Close any remaining modals/offcanvas before logout
-        try {
-            // Check for and close offcanvas backdrop
-            List<WebElement> backdrops = driver.findElements(By.cssSelector(".offcanvas-backdrop, .modal-backdrop"));
-            if (!backdrops.isEmpty()) {
-                System.out.println("Found " + backdrops.size() + " backdrop(s), attempting to close...");
-
-                // Press ESC multiple times
-                for (int i = 0; i < 3; i++) {
-                    driver.findElement(By.tagName("body")).sendKeys(Keys.ESCAPE);
-                    Thread.sleep(300);
-                }
-
-                // Try clicking close buttons
-                List<WebElement> closeButtons = driver.findElements(By.xpath(
-                        "//button[contains(@class, 'close') or contains(@class, 'btn-close') or @aria-label='Close']"));
-                for (WebElement closeBtn : closeButtons) {
-                    try {
-                        if (closeBtn.isDisplayed()) {
-                            closeBtn.click();
-                            Thread.sleep(300);
-                        }
-                    } catch (Exception e) {
-                        // Continue if click fails
-                    }
-                }
-
-                // Force remove backdrops with JavaScript
-                ((org.openqa.selenium.JavascriptExecutor) driver).executeScript(
-                        "document.querySelectorAll('.offcanvas-backdrop, .modal-backdrop').forEach(el => el.remove());");
-                Thread.sleep(500);
-                System.out.println("✓ Backdrops removed");
-            }
-        } catch (Exception e) {
-            System.out.println("No backdrops found or already closed");
-        }
+        customerOrgPage.closeAllOverlays();
 
         // Scroll to top to ensure profile menu is visible
-        ((org.openqa.selenium.JavascriptExecutor) driver).executeScript("window.scrollTo(0, 0);");
+        customerOrgPage.scrollToTop();
         Thread.sleep(500);
 
         loginPage.logout();

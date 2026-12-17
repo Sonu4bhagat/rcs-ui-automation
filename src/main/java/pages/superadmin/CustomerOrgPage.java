@@ -1413,4 +1413,125 @@ public class CustomerOrgPage {
             return "";
         }
     }
+
+    // ========== Moved from SuperAdminCustomerOrgTest (same locators, waits and sleeps) ==========
+
+    /** Waits up to 10 seconds for a table to be visible. */
+    public void waitForTableVisible() {
+        new WebDriverWait(driver, Duration.ofSeconds(10))
+                .until(ExpectedConditions.visibilityOfElementLocated(CustomerOrgPageLocators.ANY_TABLE));
+    }
+
+    /** Waits up to 10 seconds for a search field to be present and returns it. */
+    public WebElement waitForSearchField() {
+        return new WebDriverWait(driver, Duration.ofSeconds(10))
+                .until(ExpectedConditions.presenceOfElementLocated(CustomerOrgPageLocators.ANY_SEARCH_FIELD));
+    }
+
+    /** Clears the search box when one is shown; does nothing when there is none. */
+    public void clearSearchBoxIfPresent() {
+        try {
+            WebElement searchBox = driver.findElement(CustomerOrgPageLocators.WALLET_SEARCH_FIELD);
+            if (searchBox.isDisplayed()) {
+                searchBox.clear();
+                Thread.sleep(500);
+            }
+        } catch (Exception e) {
+            // No search box, continue
+        }
+    }
+
+    /** Number of rows in the body of the table on the page. */
+    public int getTableBodyRowCount() {
+        return driver.findElements(CustomerOrgPageLocators.PROFILE_TABLE_ROWS).size();
+    }
+
+    /** Presses ESC on the page body (closes an open modal). */
+    public void pressEscape() {
+        driver.findElement(CustomerOrgPageLocators.PAGE_BODY).sendKeys(Keys.ESCAPE);
+    }
+
+    /** Returns from the Profile view page to the Profiles list, or closes the view modal (older UI). */
+    public void returnToProfilesListFromView() {
+        if (driver.getCurrentUrl().contains("/profile/view/")) {
+            driver.navigate().back();
+            new WebDriverWait(driver, Duration.ofSeconds(15)).until(ExpectedConditions
+                    .visibilityOfElementLocated(CustomerOrgPageLocators.PROFILE_SEARCH_FIELD));
+        } else {
+            try {
+                pressEscape();
+                Thread.sleep(500);
+            } catch (Exception e) {
+                // No modal open
+            }
+        }
+    }
+
+    /** Browser Back, then waits for the table to be visible again. */
+    public void navigateBackToTable() throws InterruptedException {
+        driver.navigate().back();
+        Thread.sleep(2000); // Wait for navigation back to complete
+        waitForTableVisible();
+    }
+
+    /** Closes an open form modal/offcanvas: ESC, then the first visible close button. */
+    public void closeFormOverlayIfOpen() {
+        try {
+            pressEscape();
+            Thread.sleep(500);
+
+            List<WebElement> closeButtons = driver.findElements(CustomerOrgPageLocators.CLOSE_BUTTONS);
+            for (WebElement closeBtn : closeButtons) {
+                if (closeBtn.isDisplayed()) {
+                    closeBtn.click();
+                    Thread.sleep(300);
+                    break;
+                }
+            }
+        } catch (Exception e) {
+            // Ignore if no modal to close
+        }
+    }
+
+    /** Closes every modal/offcanvas backdrop still open (ESC, close buttons, then removes backdrops). */
+    public void closeAllOverlays() {
+        try {
+            List<WebElement> backdrops = driver.findElements(CustomerOrgPageLocators.OVERLAY_BACKDROPS);
+            if (!backdrops.isEmpty()) {
+                System.out.println("Found " + backdrops.size() + " backdrop(s), attempting to close...");
+
+                // Press ESC multiple times
+                for (int i = 0; i < 3; i++) {
+                    pressEscape();
+                    Thread.sleep(300);
+                }
+
+                // Try clicking close buttons
+                List<WebElement> closeButtons = driver.findElements(CustomerOrgPageLocators.CLOSE_BUTTONS);
+                for (WebElement closeBtn : closeButtons) {
+                    try {
+                        if (closeBtn.isDisplayed()) {
+                            closeBtn.click();
+                            Thread.sleep(300);
+                        }
+                    } catch (Exception e) {
+                        // Continue if click fails
+                    }
+                }
+
+                // Force remove backdrops with JavaScript
+                ((JavascriptExecutor) driver).executeScript(
+                        "document.querySelectorAll('.offcanvas-backdrop, .modal-backdrop').forEach(el => el.remove());");
+                Thread.sleep(500);
+                System.out.println("✓ Backdrops removed");
+            }
+        } catch (Exception e) {
+            System.out.println("No backdrops found or already closed");
+        }
+    }
+
+    /** Scrolls the page to the top. */
+    public void scrollToTop() {
+        ((JavascriptExecutor) driver).executeScript("window.scrollTo(0, 0);");
+    }
 }

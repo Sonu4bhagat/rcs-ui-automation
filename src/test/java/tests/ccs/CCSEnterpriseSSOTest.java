@@ -4,7 +4,6 @@ import base.CCSBaseTest;
 import enums.UserRole;
 import helpers.CCSTestHelper;
 import locators.ccs.CCSLivePageLocators;
-import locators.common.LoginPageLocators;
 import org.openqa.selenium.TimeoutException;
 import org.testng.Assert;
 import org.testng.annotations.BeforeClass;
@@ -66,7 +65,7 @@ public class CCSEnterpriseSSOTest extends CCSBaseTest {
                 "Unauthenticated user was not sent to the CCS login page. URL: " + ccsLivePage.getSafeCurrentUrl());
         Assert.assertFalse(ccsLivePage.getSafeCurrentUrl().contains(URI.create(CCSLivePage.getConfiguredUrl()).getPath()),
                 "Unauthenticated user stayed on the live dashboard URL");
-        Assert.assertTrue(driver.findElements(CCSLivePageLocators.LIVE_CALLS_CARD).isEmpty(),
+        Assert.assertFalse(ccsLivePage.isLiveCallsCardPresent(),
                 "Live dashboard data visible without authentication");
     }
 
@@ -74,7 +73,7 @@ public class CCSEnterpriseSSOTest extends CCSBaseTest {
 
     @Test(priority = 2, description = "CCS-A-01: CCS Enterprise user logs in and lands on the Enterprise dashboard")
     public void testCCSEnterpriseLogin() {
-        if (!driver.findElements(LoginPageLocators.ENTERPRISE_DASHBOARD).isEmpty()) {
+        if (loginPage.isEnterpriseDashboardPresent()) {
             // Retry of this test after a failed assertion: still signed in from the previous attempt
             loginPage.logout();
         }
@@ -89,7 +88,7 @@ public class CCSEnterpriseSSOTest extends CCSBaseTest {
 
         // Role: Enterprise sidebar and role badge are shown, Super Admin sidebar is not
         Assert.assertTrue(loginPage.isDashboardLoaded(UserRole.ENTERPRISE), "Enterprise dashboard not loaded");
-        Assert.assertTrue(driver.findElements(LoginPageLocators.SUPER_ADMIN_DASHBOARD).isEmpty(),
+        Assert.assertFalse(loginPage.isSuperAdminNavPresent(),
                 "Super Admin navigation must not be shown to an Enterprise user");
         String roleBadge = ccsHelper.getUserRoleBadge();
         System.out.println("Header role badge: " + roleBadge);
@@ -164,7 +163,7 @@ public class CCSEnterpriseSSOTest extends CCSBaseTest {
     public void testCCSLiveNoErrorOrLoginPage() {
         ccsHelper.switchToTab(ccsWindowHandle);
         Assert.assertNull(ccsLivePage.findErrorPageText(), "Error page shown on CCS-Live");
-        Assert.assertTrue(driver.findElements(CCSLivePageLocators.LOGIN_PASSWORD_INPUT).isEmpty(),
+        Assert.assertFalse(ccsLivePage.isLoginPasswordInputPresent(),
                 "Unexpected CCS-Live login page after SSO");
     }
 

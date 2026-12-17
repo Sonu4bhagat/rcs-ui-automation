@@ -1,8 +1,6 @@
 package tests.reseller;
 
 import base.BaseTest;
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebElement;
 import org.testng.Assert;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
@@ -21,7 +19,6 @@ public class ResellerDashboardUsersTest extends BaseTest {
 
     private LoginPage loginPage;
     private ResellerDashboardUsersPage usersPage;
-    private static final String DASHBOARD_USERS_URL = "https://stagingvault.smartping.io/rs/dashboard/users";
 
     @BeforeClass
     public void setupPages() {
@@ -174,9 +171,7 @@ public class ResellerDashboardUsersTest extends BaseTest {
 
         // Confirmed live: a "Clear All" button only appears in the DOM after a
         // filter has actually been applied (it isn't present beforehand).
-        List<WebElement> clearButtons = driver.findElements(
-                locators.reseller.ResellerDashboardUsersPageLocators.CLEAR_ALL_FILTERS_BUTTON);
-        Assert.assertFalse(clearButtons.isEmpty(), "Clear All button should appear once a filter is applied");
+        Assert.assertTrue(usersPage.isClearAllFiltersButtonPresent(), "Clear All button should appear once a filter is applied");
 
         usersPage.clickClearAllFilters();
         Thread.sleep(1000);
@@ -198,15 +193,14 @@ public class ResellerDashboardUsersTest extends BaseTest {
         Assert.assertTrue(usersPage.isCreateUserButtonVisible(), "Create user button should be visible");
 
         usersPage.clickCreateUserButton();
-        new org.openqa.selenium.support.ui.WebDriverWait(driver, java.time.Duration.ofSeconds(15))
-                .until(org.openqa.selenium.support.ui.ExpectedConditions.urlContains("create-user"));
+        usersPage.waitForUrlContains("create-user");
 
         String currentUrl = driver.getCurrentUrl();
         System.out.println("URL after clicking Create user: " + currentUrl);
         Assert.assertTrue(currentUrl.contains("create-user"),
                 "Create user button should redirect to the create user page. URL: " + currentUrl);
 
-        driver.navigate().to(DASHBOARD_USERS_URL);
+        usersPage.openDashboardUsersPage();
         usersPage.waitForUserData();
         System.out.println("Create user button validated. Returned to Users tab.");
     }
@@ -227,7 +221,7 @@ public class ResellerDashboardUsersTest extends BaseTest {
         Assert.assertTrue(currentUrl.contains("user-ratecard"),
                 "Update Plan should redirect to the Users Rate Card page. URL: " + currentUrl);
 
-        driver.navigate().to(DASHBOARD_USERS_URL);
+        usersPage.openDashboardUsersPage();
         Thread.sleep(1500);
         usersPage.waitForUserData();
         System.out.println("Update Plan redirect validated. Returned to Users tab.");
@@ -244,21 +238,20 @@ public class ResellerDashboardUsersTest extends BaseTest {
         Assert.assertTrue(usersPage.isAddCreditButtonPresent(1), "Add Credit button should be present on row 1");
 
         usersPage.clickAddCreditButton(1);
-        new org.openqa.selenium.support.ui.WebDriverWait(driver, java.time.Duration.ofSeconds(15))
-                .until(org.openqa.selenium.support.ui.ExpectedConditions.urlContains("manage-credits"));
+        usersPage.waitForUrlContains("manage-credits");
 
         String currentUrl = driver.getCurrentUrl();
         System.out.println("URL after clicking Add Credit: " + currentUrl);
         Assert.assertTrue(currentUrl.contains("manage-credits"),
                 "Add Credit should redirect to the User Fund Management page. URL: " + currentUrl);
 
-        String pageOrgName = waitForOrgNameHeading(orgName);
+        String pageOrgName = usersPage.waitForOrgNameHeading(orgName);
         System.out.println("Organisation name shown on User Fund Management page: " + pageOrgName);
         Assert.assertTrue(pageOrgName.equalsIgnoreCase(orgName),
                 "User Fund Management page should show the same organisation clicked from ('" + orgName
                         + "'), but showed '" + pageOrgName + "'");
 
-        driver.navigate().to(DASHBOARD_USERS_URL);
+        usersPage.openDashboardUsersPage();
         Thread.sleep(1500);
         usersPage.waitForUserData();
         System.out.println("Add Credit redirect validated. Returned to Users tab.");
@@ -283,35 +276,20 @@ public class ResellerDashboardUsersTest extends BaseTest {
         Assert.assertTrue(usersPage.isServiceNavButtonEnabled(1), "Action button should be enabled for row 1");
 
         usersPage.clickServiceNavButton(1);
-        new org.openqa.selenium.support.ui.WebDriverWait(driver, java.time.Duration.ofSeconds(15))
-                .until(org.openqa.selenium.support.ui.ExpectedConditions.urlContains("manage-credits"));
+        usersPage.waitForUrlContains("manage-credits");
 
         String currentUrl = driver.getCurrentUrl();
         System.out.println("URL after clicking Action button: " + currentUrl);
         Assert.assertTrue(currentUrl.contains("manage-credits"),
                 "Action button should redirect to the User Fund Management page. URL: " + currentUrl);
 
-        String pageOrgName = waitForOrgNameHeading(orgName);
+        String pageOrgName = usersPage.waitForOrgNameHeading(orgName);
         System.out.println("Organisation name shown after Action click: " + pageOrgName);
         Assert.assertTrue(pageOrgName.equalsIgnoreCase(orgName),
                 "Destination page should show the same organisation clicked from ('" + orgName
                         + "'), but showed '" + pageOrgName + "'");
 
         System.out.println("Action button redirect validated.");
-    }
-
-    /**
-     * Waits for a heading-like element showing the given organisation name to
-     * appear on the User Fund Management page. The page's tag structure for
-     * this heading isn't a plain h1/h2 (confirmed live - a fixed xpath guess
-     * threw NoSuchElementException), so this waits for ANY element whose text
-     * equals the org name rather than assuming a specific tag.
-     */
-    private String waitForOrgNameHeading(String orgName) {
-        By locator = By.xpath("//*[normalize-space(text())='" + orgName + "']");
-        WebElement el = new org.openqa.selenium.support.ui.WebDriverWait(driver, java.time.Duration.ofSeconds(15))
-                .until(org.openqa.selenium.support.ui.ExpectedConditions.visibilityOfElementLocated(locator));
-        return el.getText().trim();
     }
 
     // ==================== Logout ====================

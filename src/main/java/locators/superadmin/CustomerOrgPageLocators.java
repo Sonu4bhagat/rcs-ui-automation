@@ -213,4 +213,12 @@ public class CustomerOrgPageLocators {
                         "//button[@type='submit' or contains(text(), 'Submit')]");
         public static final By TXN_SUCCESS_MSG = By.xpath(
                         "//*[contains(@class, 'success')] | //*[contains(text(), 'Success') or contains(text(), 'successful')]");
+
+        // ========== Common (moved from SuperAdminCustomerOrgTest) ==========
+        public static final By ANY_TABLE = By.xpath("//table");
+        public static final By ANY_SEARCH_FIELD = By.xpath("//input[contains(@placeholder, 'Search') or @type='search']");
+        public static final By PAGE_BODY = By.tagName("body");
+        public static final By CLOSE_BUTTONS = By.xpath(
+                        "//button[contains(@class, 'close') or contains(@class, 'btn-close') or @aria-label='Close']");
+        public static final By OVERLAY_BACKDROPS = By.cssSelector(".offcanvas-backdrop, .modal-backdrop");
 }

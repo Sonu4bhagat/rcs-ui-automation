@@ -19,7 +19,6 @@ public class ResellerDashboardAnalyticsTest extends BaseTest {
 
     private LoginPage loginPage;
     private ResellerDashboardAnalyticsPage analyticsPage;
-    private static final String ANALYTICS_SMS_URL = "https://stagingvault.smartping.io/rs/dashboard/analytics/sms";
 
     @BeforeClass
     public void setupPages() {
@@ -44,8 +43,7 @@ public class ResellerDashboardAnalyticsTest extends BaseTest {
 
         Assert.assertTrue(driver.getCurrentUrl().contains("dashboard/analytics"),
                 "URL should navigate to the Analytics tab route. URL: " + driver.getCurrentUrl());
-        Assert.assertTrue(analyticsPage.waitUntilVisible(
-                locators.reseller.ResellerDashboardAnalyticsPageLocators.ANALYTICS_HEADER),
+        Assert.assertTrue(analyticsPage.isAnalyticsHeaderDisplayed(),
                 "Performance Overview header should be displayed");
         System.out.println("Analytics tab clicked and Performance Overview loaded.");
     }
@@ -80,7 +78,7 @@ public class ResellerDashboardAnalyticsTest extends BaseTest {
     public void testCustomerFilter() throws InterruptedException {
         System.out.println("=== TC03: Verify Customer Filter ===");
 
-        driver.navigate().to(ANALYTICS_SMS_URL);
+        analyticsPage.openAnalyticsSmsPage();
         Thread.sleep(2000);
 
         Assert.assertTrue(analyticsPage.isCustomerFilterVisible(), "Select Customer filter should be visible");

@@ -470,4 +470,108 @@ public class ResellerDashboardUserManagementPage {
             return false;
         }
     }
+
+    // ==================== Moved from ResellerDashboardUserManagementTest ====================
+
+    public static final String USER_MANAGEMENT_URL = "https://stagingvault.smartping.io/rs/user-management";
+
+    /** Opens the User List by URL. */
+    public void openUserList() {
+        driver.navigate().to(USER_MANAGEMENT_URL);
+    }
+
+    /** Opens the Customer wallets tab of the given customer by URL. */
+    public void openCustomerWallets(String svCustomerId) {
+        driver.navigate().to(USER_MANAGEMENT_URL + "/" + svCustomerId + "/customer-wallets");
+    }
+
+    /** Opens the services page of the given customer wallet by URL. */
+    public void openWalletServices(String svCustomerId, String walletName) {
+        driver.navigate().to(USER_MANAGEMENT_URL + "/" + svCustomerId
+                + "/customer-wallets/" + walletName + "/services");
+    }
+
+    /** Opens the Roles tab of the given customer by URL. */
+    public void openRoles(String svCustomerId) {
+        driver.navigate().to(USER_MANAGEMENT_URL + "/" + svCustomerId + "/roles");
+    }
+
+    /** Reloads the current page without its query string. */
+    public void reloadWithoutQueryString() {
+        driver.navigate().to(driver.getCurrentUrl().split("\\?")[0]);
+    }
+
+    /** Waits up to 15 seconds for the URL to contain {@code fragment}. */
+    public void waitForUrlContains(String fragment) {
+        new WebDriverWait(driver, Duration.ofSeconds(15)).until(ExpectedConditions.urlContains(fragment));
+    }
+
+    /** True when the table has at least one row. */
+    public boolean hasTableRows() {
+        return !driver.findElements(ResellerDashboardUserManagementPageLocators.USER_LIST_TABLE_ROWS).isEmpty();
+    }
+
+    /** Status text (Active / Inactive) of the given row (1-based). */
+    public String getRowStatusText(int row) {
+        return driver.findElement(ResellerDashboardUserManagementPageLocators.getRowStatusCell(row)).getText().trim();
+    }
+
+    /** True when a create/add wallet page or panel is shown. */
+    public boolean isCreateWalletPanelPresent() {
+        return !driver.findElements(ResellerDashboardUserManagementPageLocators.CREATE_WALLET_PANEL_TEXT).isEmpty();
+    }
+
+    /** Number of service chips in the given wallet row (1-based). */
+    public int getServiceChipCount(int row) {
+        return driver.findElements(ResellerDashboardUserManagementPageLocators.getRowServiceChips(row)).size();
+    }
+
+    /** True when at least one service card ("View Details" button) is shown. */
+    public boolean hasServiceCards() {
+        return !driver.findElements(ResellerDashboardUserManagementPageLocators.VIEW_DETAILS_BUTTON).isEmpty();
+    }
+
+    // Angular-bound input values aren't reflected in driver.getPageSource()
+    // (set via the DOM "value" property, not the HTML attribute), so the Edit
+    // role form fields' actual values are read directly.
+
+    /** Value of the Edit role form's Role Name field. */
+    public String getRoleNameFieldValue() {
+        return driver.findElement(ResellerDashboardUserManagementPageLocators.ROLE_NAME_FIELD).getDomProperty("value");
+    }
+
+    /** Value of the Edit role form's Description field. */
+    public String getRoleDescriptionFieldValue() {
+        return driver.findElement(ResellerDashboardUserManagementPageLocators.ROLE_DESCRIPTION_FIELD).getDomProperty("value");
+    }
+
+    /**
+     * Waits for a heading-like element showing the given text to appear -
+     * the User Fund Management page's org-name heading isn't a plain h1/h2
+     * (confirmed live), so this waits for ANY element whose text equals the
+     * target (ignoring case) rather than assuming a specific tag.
+     */
+    public String waitForTextHeading(String text) {
+        WebElement el = new WebDriverWait(driver, Duration.ofSeconds(15)).until(ExpectedConditions
+                .visibilityOfElementLocated(ResellerDashboardUserManagementPageLocators.getElementWithTextIgnoreCase(text)));
+        return el.getText().trim();
+    }
+
+    /**
+     * The Profile/Roles tables' first cell can pack multiple pieces of text
+     * into one <td> (e.g. an avatar initial, the name, and an email on
+     * separate lines - confirmed live on the Profile tab). Returns the first
+     * line that looks like an actual name/title rather than a single-letter
+     * avatar initial or an email address.
+     */
+    public String extractNameLine(String cellText) {
+        String[] lines = cellText.split("\\n");
+        for (String line : lines) {
+            String trimmed = line.trim();
+            if (trimmed.length() > 1 && !trimmed.contains("@")) {
+                return trimmed;
+            }
+        }
+        return cellText.trim();
+    }
 }

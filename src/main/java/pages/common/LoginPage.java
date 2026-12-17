@@ -522,4 +522,14 @@ public class LoginPage {
             throw new RuntimeException("Logout failed: " + e.getMessage());
         }
     }
+
+    /** True when the Enterprise dashboard is in the DOM right now (no wait). */
+    public boolean isEnterpriseDashboardPresent() {
+        return !driver.findElements(LoginPageLocators.ENTERPRISE_DASHBOARD).isEmpty();
+    }
+
+    /** True when the Super Admin navigation is in the DOM right now (no wait). */
+    public boolean isSuperAdminNavPresent() {
+        return !driver.findElements(LoginPageLocators.SUPER_ADMIN_DASHBOARD).isEmpty();
+    }
 }

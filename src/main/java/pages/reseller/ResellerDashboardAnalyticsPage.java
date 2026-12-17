@@ -14,12 +14,24 @@ import java.util.List;
  */
 public class ResellerDashboardAnalyticsPage {
 
+    public static final String ANALYTICS_SMS_URL = "https://stagingvault.smartping.io/rs/dashboard/analytics/sms";
+
     private WebDriver driver;
     private WebDriverWait wait;
 
     public ResellerDashboardAnalyticsPage(WebDriver driver) {
         this.driver = driver;
         this.wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+    }
+
+    /** Opens the Analytics SMS tab by URL. */
+    public void openAnalyticsSmsPage() {
+        driver.navigate().to(ANALYTICS_SMS_URL);
+    }
+
+    /** Waits up to 15s for the Performance Overview header; true when it is shown. */
+    public boolean isAnalyticsHeaderDisplayed() {
+        return waitUntilVisible(ResellerDashboardAnalyticsPageLocators.ANALYTICS_HEADER);
     }
 
     public void clickAnalyticsTab() {

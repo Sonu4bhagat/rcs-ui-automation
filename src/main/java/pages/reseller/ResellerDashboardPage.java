@@ -15,6 +15,8 @@ import java.util.List;
  */
 public class ResellerDashboardPage {
 
+    public static final String MY_WALLETS_URL = "https://stagingvault.smartping.io/rs/dashboard/my-wallets";
+
     private WebDriver driver;
     private WebDriverWait wait;
 
@@ -573,5 +575,22 @@ public class ResellerDashboardPage {
         } catch (Exception e) {
             // Ignore scroll errors
         }
+    }
+
+    // ==================== Moved from ResellerDashboardMyWalletsTest ====================
+
+    /** Opens the My Wallets page by URL. */
+    public void openMyWalletsPage() {
+        driver.navigate().to(MY_WALLETS_URL);
+    }
+
+    /** Text of the "no data" message (trimmed). */
+    public String getNoDataMessageText() {
+        return driver.findElement(ResellerDashboardPageLocators.NO_DATA_MESSAGE).getText().trim();
+    }
+
+    /** True while applied-filter chips ("Status:" / "Wallet Type:") are shown. */
+    public boolean areFilterChipsDisplayed() {
+        return isElementVisible(ResellerDashboardPageLocators.APPLIED_FILTER_CHIPS);
     }
 }

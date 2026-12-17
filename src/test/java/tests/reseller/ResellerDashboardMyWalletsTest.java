@@ -173,7 +173,7 @@ public class ResellerDashboardMyWalletsTest extends BaseTest {
                 "Action button should navigate to the selected wallet's usage/management page. URL: " + currentUrl);
 
         // Navigate back to My Wallets for subsequent tests
-        driver.navigate().to("https://stagingvault.smartping.io/rs/dashboard/my-wallets");
+        walletPage.openMyWalletsPage();
         try {
             Thread.sleep(2000);
         } catch (InterruptedException ie) {
@@ -245,8 +245,7 @@ public class ResellerDashboardMyWalletsTest extends BaseTest {
 
         boolean noDataShown = walletPage.isNoDataMessageDisplayed();
         if (noDataShown) {
-            String message = driver.findElement(
-                    locators.reseller.ResellerDashboardPageLocators.NO_DATA_MESSAGE).getText().trim();
+            String message = walletPage.getNoDataMessageText();
             System.out.println("No matching wallets found. Message: '" + message + "'");
             Assert.assertTrue(message.toLowerCase().contains("no data available")
                     || message.toLowerCase().contains("no data"),
@@ -280,8 +279,7 @@ public class ResellerDashboardMyWalletsTest extends BaseTest {
 
         walletPage.clickClearAllFilters();
 
-        boolean chipsGone = !isElementPresentAndVisible(
-                org.openqa.selenium.By.xpath("//*[contains(text(),'Status:') or contains(text(),'Wallet Type:')]"));
+        boolean chipsGone = !walletPage.areFilterChipsDisplayed();
         System.out.println("Filter chips gone: " + chipsGone);
 
         walletPage.waitForWalletData();
@@ -291,14 +289,6 @@ public class ResellerDashboardMyWalletsTest extends BaseTest {
         Assert.assertTrue(countAfterClear >= countBeforeClear,
                 "Full wallet list should be restored (or larger) after clearing filters");
         System.out.println("Clear All Filters validated.");
-    }
-
-    private boolean isElementPresentAndVisible(org.openqa.selenium.By locator) {
-        try {
-            return driver.findElement(locator).isDisplayed();
-        } catch (Exception e) {
-            return false;
-        }
     }
 
     // ==================== TC09: Verify Wallet Fund Transfer Popup ====================
@@ -463,7 +453,7 @@ public class ResellerDashboardMyWalletsTest extends BaseTest {
     public void testWalletBalanceAfterTransfer() {
         System.out.println("=== TC13: Verify Wallet Balance After Transfer ===");
 
-        driver.navigate().to("https://stagingvault.smartping.io/rs/dashboard/my-wallets");
+        walletPage.openMyWalletsPage();
         try {
             Thread.sleep(2500);
         } catch (InterruptedException ie) {

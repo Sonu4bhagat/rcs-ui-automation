@@ -100,4 +100,7 @@ public class ResellerDashboardPageLocators {
                         "//button[normalize-space()='Fund Transfer']");
         public static final By TRANSFER_SUCCESS_MESSAGE = By.xpath(
                         "//*[contains(@class, 'success') or contains(@class, 'toast')][contains(., 'success') or contains(., 'Success') or contains(., 'successful')]");
+        // Applied-filter chips (e.g. "Status: Active", "Wallet Type: Prepaid")
+        public static final By APPLIED_FILTER_CHIPS = By.xpath(
+                        "//*[contains(text(),'Status:') or contains(text(),'Wallet Type:')]");
 }

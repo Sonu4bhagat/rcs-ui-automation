@@ -16,6 +16,19 @@ public class AssistantsPageLocators {
     // Manage Assistants list page (title is an <h5 class="main_title">)
     public static final By LIST_PAGE_TITLE = By.xpath("//*[self::h4 or self::h5][normalize-space()='Manage Assistants']");
 
+    // ---- RCS portal side menu (shown on every RCS portal page after SSO)
+    public static final By MANAGE_ASSISTANTS_MENU = By.xpath("//span[normalize-space()='Manage Assistants']"
+            + " | //a[normalize-space()='Manage Assistants']");
+    // Route of the Manage Assistants list - used when the side menu cannot be clicked
+    public static final String ASSISTANT_LIST_PATH = "/cc/assistants";
+
+    // ---- List toolbar
+    public static final By DOWNLOAD_BUTTON = By.xpath("//button[contains(@class,'download') or contains(@title,'Download')]"
+            + " | //em[contains(@class,'bi-download')]");
+    // Status cell of every listed row
+    public static final By ROW_STATUS_CELLS = By
+            .xpath("//td[contains(@class,'cdk-column-') and contains(translate(@class,'S','s'),'status')]");
+
     // Message when no assistant exists
     public static final By NO_ASSISTANT_MESSAGE = By
             .xpath("//p[contains (text(),'Check your search criteria or create a new assistant')]");
@@ -97,8 +110,10 @@ public class AssistantsPageLocators {
     // Step 5 - Done
     public static final By GOT_IT_BUTTON = By
             .xpath("//button[normalize-space()='Go to Manage Assistants' or contains(normalize-space(),'Go to Assistant')]");
+    // Leaf elements only: "//*[contains(normalize-space(),...)]" also matched <body> (the hidden Done step is in
+    // the DOM from the start), so the wait passed while Submit was still saving
     public static final By SUCCESS_MESSAGE = By
-            .xpath("//*[contains(normalize-space(),'Assistant Approval initiated successfully')]"
+            .xpath("//*[not(*)][contains(normalize-space(),'Assistant Approval initiated successfully')]"
                     + " | //button[normalize-space()='Go to Manage Assistants']");
 
     // ---- List filters

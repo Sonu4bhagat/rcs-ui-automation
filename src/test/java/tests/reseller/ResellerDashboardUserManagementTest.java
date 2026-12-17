@@ -1,18 +1,12 @@
 package tests.reseller;
 
 import base.BaseTest;
-import locators.reseller.ResellerDashboardUserManagementPageLocators;
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebElement;
-import org.openqa.selenium.support.ui.ExpectedConditions;
-import org.openqa.selenium.support.ui.WebDriverWait;
 import org.testng.Assert;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 import pages.common.LoginPage;
 import pages.reseller.ResellerDashboardUserManagementPage;
 
-import java.time.Duration;
 import java.util.List;
 
 /**
@@ -38,8 +32,6 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
     private double walletBalanceBeforeRefill;
     private double walletBalanceBeforeDeduct;
     private static final double REFILL_DEDUCT_AMOUNT = 5.0;
-
-    private static final String USER_LIST_URL = "https://stagingvault.smartping.io/rs/user-management";
 
     @BeforeClass
     public void setupPages() {
@@ -95,7 +87,7 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
         System.out.println("URL after Update Plan click: " + url);
         Assert.assertTrue(url.contains("user-ratecard"), "Should redirect to Users Rate Card page. URL: " + url);
 
-        driver.navigate().to(USER_LIST_URL);
+        page.openUserList();
         Thread.sleep(1500);
         page.waitForTableData();
         System.out.println("Update Plan redirect validated.");
@@ -110,17 +102,17 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
         String orgName = page.getCellText(1, 1);
         Assert.assertTrue(page.isAddCreditButtonPresent(1), "Add Credit button should be present on row 1");
         page.clickAddCreditButton(1);
-        new WebDriverWait(driver, Duration.ofSeconds(15)).until(ExpectedConditions.urlContains("manage-credits"));
+        page.waitForUrlContains("manage-credits");
 
         String url = driver.getCurrentUrl();
         System.out.println("URL after Add Credit click: " + url);
         Assert.assertTrue(url.contains("manage-credits"), "Should redirect to User Fund Management page. URL: " + url);
 
-        String pageOrgName = waitForTextHeading(orgName);
+        String pageOrgName = page.waitForTextHeading(orgName);
         Assert.assertTrue(pageOrgName.equalsIgnoreCase(orgName),
                 "User Fund Management page should show the same organisation ('" + orgName + "'), showed '" + pageOrgName + "'");
 
-        driver.navigate().to(USER_LIST_URL);
+        page.openUserList();
         Thread.sleep(1500);
         page.waitForTableData();
         System.out.println("Add Credit redirect validated.");
@@ -161,8 +153,7 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
             int rowCount = page.getRowCount();
             Assert.assertTrue(rowCount > 0, "Applying Active filter should show matching results or a no-data message");
             for (int i = 1; i <= rowCount; i++) {
-                String statusCell = driver.findElement(By.xpath(
-                        "(//table//tbody//tr)[" + i + "]//*[contains(text(),'Active') or contains(text(),'Inactive')]")).getText().trim();
+                String statusCell = page.getRowStatusText(i);
                 Assert.assertTrue(statusCell.equalsIgnoreCase("Active"), "Row " + i + " should be Active after filtering");
             }
         }
@@ -196,13 +187,13 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
 
         Assert.assertTrue(page.isCreateUserButtonVisible(), "Create user button should be visible");
         page.clickCreateUserButton();
-        new WebDriverWait(driver, Duration.ofSeconds(15)).until(ExpectedConditions.urlContains("create-user"));
+        page.waitForUrlContains("create-user");
 
         String url = driver.getCurrentUrl();
         System.out.println("URL after Create user click: " + url);
         Assert.assertTrue(url.contains("create-user"), "Should redirect to create user page. URL: " + url);
 
-        driver.navigate().to(USER_LIST_URL);
+        page.openUserList();
         page.waitForTableData();
         System.out.println("Create user button validated.");
     }
@@ -227,7 +218,7 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
         System.out.println("Target row " + targetRow + " organisation: " + targetOrgName);
 
         page.clickRowArrowButton(targetRow);
-        new WebDriverWait(driver, Duration.ofSeconds(15)).until(ExpectedConditions.urlContains("customer-wallets"));
+        page.waitForUrlContains("customer-wallets");
 
         String url = driver.getCurrentUrl();
         System.out.println("URL after arrow click: " + url);
@@ -236,7 +227,7 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
                 .split("/")[0];
         System.out.println("Target SV Customer ID: " + targetSvCustomerId);
 
-        boolean hasWallets = !driver.findElements(ResellerDashboardUserManagementPageLocators.USER_LIST_TABLE_ROWS).isEmpty();
+        boolean hasWallets = page.hasTableRows();
         Assert.assertTrue(hasWallets, "Wallet list should be present on the customer wallets page");
         System.out.println("Arrow -> Customer Wallets validated.");
     }
@@ -276,8 +267,7 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
             int rowCount = page.getRowCount();
             Assert.assertTrue(rowCount > 0, "Applying Active filter should show matching wallets or a no-data message");
             for (int i = 1; i <= rowCount; i++) {
-                String statusCell = driver.findElement(By.xpath(
-                        "(//table//tbody//tr)[" + i + "]//*[contains(text(),'Active') or contains(text(),'Inactive')]")).getText().trim();
+                String statusCell = page.getRowStatusText(i);
                 Assert.assertTrue(statusCell.equalsIgnoreCase("Active"), "Row " + i + " should be Active after filtering");
             }
         }
@@ -321,14 +311,12 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
         // than a full navigation - accept either a URL change or a newly
         // visible modal/panel as satisfying "redirected to create wallet".
         boolean urlChanged = !urlAfter.equals(urlBefore);
-        boolean modalVisible = !driver.findElements(By.xpath(
-                "//*[contains(translate(.,'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'create wallet') or contains(translate(.,'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'add wallet')]"))
-                .isEmpty();
+        boolean modalVisible = page.isCreateWalletPanelPresent();
         Assert.assertTrue(urlChanged || modalVisible,
                 "Add Wallet should redirect to a create-wallet page or open a create-wallet panel");
         System.out.println("Add Wallet CTA validated.");
 
-        driver.navigate().to(driver.getCurrentUrl().split("\\?")[0]);
+        page.reloadWithoutQueryString();
     }
 
     // ==================== TC13: Verify Wallet Services Display ====================
@@ -337,7 +325,7 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
     public void testWalletServicesDisplay() throws InterruptedException {
         System.out.println("=== TC13: Verify Wallet Services Display ===");
 
-        driver.navigate().to("https://stagingvault.smartping.io/rs/user-management/" + targetSvCustomerId + "/customer-wallets");
+        page.openCustomerWallets(targetSvCustomerId);
         Thread.sleep(2000);
         page.waitForTableData();
 
@@ -345,9 +333,7 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
         int targetRow = 1;
         for (int i = 1; i <= page.getRowCount(); i++) {
             try {
-                List<WebElement> serviceChips = driver.findElements(By.xpath(
-                        "(//table//tbody//tr)[" + i + "]//td[6]//span"));
-                if (serviceChips.size() > 1) {
+                if (page.getServiceChipCount(i) > 1) {
                     targetRow = i;
                     break;
                 }
@@ -358,13 +344,13 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
         System.out.println("Target wallet: " + targetWalletName);
 
         page.clickWalletServicesButton(targetRow);
-        new WebDriverWait(driver, Duration.ofSeconds(15)).until(ExpectedConditions.urlContains("/services"));
+        page.waitForUrlContains("/services");
 
         String url = driver.getCurrentUrl();
         System.out.println("URL after services button click: " + url);
         Assert.assertTrue(url.contains("/services"), "Should redirect to the wallet's services page. URL: " + url);
 
-        boolean hasServiceCards = !driver.findElements(By.xpath("//button[normalize-space()='View Details']")).isEmpty();
+        boolean hasServiceCards = page.hasServiceCards();
         boolean noDataShown = page.isNoDataMessageDisplayed();
         Assert.assertTrue(hasServiceCards || noDataShown,
                 "Available services should be displayed, or a no-data message shown if there are none");
@@ -400,8 +386,7 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
     public void testRefillBalanceValidation() throws InterruptedException {
         System.out.println("=== TC15: Verify Refill Balance ===");
 
-        driver.navigate().to("https://stagingvault.smartping.io/rs/user-management/" + targetSvCustomerId
-                + "/customer-wallets/" + targetWalletName + "/services");
+        page.openWalletServices(targetSvCustomerId, targetWalletName);
         Thread.sleep(2000);
 
         // Fail clearly if the balance can't be read - otherwise it would silently count as 0.0
@@ -451,7 +436,7 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
     public void testOrganizationDetailsTab() throws InterruptedException {
         System.out.println("=== TC17: Verify Organization Details Tab ===");
 
-        driver.navigate().to("https://stagingvault.smartping.io/rs/user-management/" + targetSvCustomerId + "/customer-wallets");
+        page.openCustomerWallets(targetSvCustomerId);
         Thread.sleep(2000);
 
         page.clickOrganizationDetailsTab();
@@ -478,7 +463,7 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
         Assert.assertTrue(url.contains("/profile"), "Should redirect to profile. URL: " + url);
 
         page.waitForTableData();
-        boolean hasRows = !driver.findElements(ResellerDashboardUserManagementPageLocators.USER_LIST_TABLE_ROWS).isEmpty();
+        boolean hasRows = page.hasTableRows();
         boolean noDataShown = page.isNoDataMessageDisplayed();
         System.out.println("hasRows=" + hasRows + " noDataShown=" + noDataShown);
 
@@ -487,7 +472,7 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
             // A profile is genuinely present only if the Name column itself
             // has a value - checking that column directly rather than an
             // indirect page-wide signal.
-            String nameValue = extractNameLine(page.getCellText(1, 1));
+            String nameValue = page.extractNameLine(page.getCellText(1, 1));
             System.out.println("Name column value: '" + nameValue + "'");
             Assert.assertFalse(nameValue.isEmpty(), "Name column should have a value for at least one profile");
         }
@@ -524,7 +509,7 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
         // and the email into one <td> (confirmed live) - getText() returns
         // all of it as separate lines, so the raw cell text isn't usable as
         // a search term on its own.
-        String firstName = extractNameLine(page.getCellText(1, 1));
+        String firstName = page.extractNameLine(page.getCellText(1, 1));
         Assert.assertFalse(firstName.isEmpty(), "Need a team member name to search with");
 
         page.searchByName(firstName);
@@ -612,7 +597,7 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
     public void testRolesTabRedirect() throws InterruptedException {
         System.out.println("=== TC25: Verify Roles Tab Redirect ===");
 
-        driver.navigate().to("https://stagingvault.smartping.io/rs/user-management/" + targetSvCustomerId + "/customer-wallets");
+        page.openCustomerWallets(targetSvCustomerId);
         Thread.sleep(2000);
 
         page.clickRolesTab();
@@ -630,7 +615,7 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
     public void testRolesSearchByName() {
         System.out.println("=== TC26: Verify Roles Search ===");
 
-        String firstRole = extractNameLine(page.getCellText(1, 1));
+        String firstRole = page.extractNameLine(page.getCellText(1, 1));
         Assert.assertFalse(firstRole.isEmpty(), "Need a role name to search with");
 
         page.searchByName(firstRole);
@@ -672,12 +657,8 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
         // (set via the DOM "value" property, not the HTML attribute) - read
         // the Role Name / Description fields' actual values directly instead
         // of text-matching the page source.
-        WebElement roleNameField = driver.findElement(By.xpath(
-                "//*[contains(normalize-space(.),'Role Name')]/following::input[1]"));
-        WebElement descriptionField = driver.findElement(By.xpath(
-                "//*[contains(normalize-space(.),'Description')]/following::textarea[1]"));
-        String roleNameValue = roleNameField.getDomProperty("value");
-        String descriptionValue = descriptionField.getDomProperty("value");
+        String roleNameValue = page.getRoleNameFieldValue();
+        String descriptionValue = page.getRoleDescriptionFieldValue();
         System.out.println("Role Name field value='" + roleNameValue + "', Description field value='" + descriptionValue + "'");
 
         boolean predefinedValuePresent = (roleNameValue != null && !roleNameValue.trim().isEmpty())
@@ -710,7 +691,7 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
     public void testRolesAddNewRedirect() throws InterruptedException {
         System.out.println("=== TC30: Verify Roles Add New Redirect ===");
 
-        driver.navigate().to("https://stagingvault.smartping.io/rs/user-management/" + targetSvCustomerId + "/roles");
+        page.openRoles(targetSvCustomerId);
         page.waitForTableData();
 
         Assert.assertTrue(page.isRolesAddNewButtonVisible(), "Add New button should be visible on Roles tab");
@@ -720,41 +701,6 @@ public class ResellerDashboardUserManagementTest extends BaseTest {
         System.out.println("URL after Roles Add New click: " + url);
         Assert.assertTrue(url.contains("/roles/add"), "Should redirect to add new role page. URL: " + url);
         System.out.println("Roles Add New redirect validated.");
-    }
-
-    /**
-     * Waits for a heading-like element showing the given text to appear -
-     * the User Fund Management page's org-name heading isn't a plain h1/h2
-     * (confirmed live elsewhere in this session), so this waits for ANY
-     * element whose text equals the target rather than assuming a specific
-     * tag.
-     */
-    private String waitForTextHeading(String text) {
-        String lower = text.toLowerCase();
-        By locator = By.xpath(
-                "//*[translate(normalize-space(text()), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')='"
-                        + lower + "']");
-        WebElement el = new WebDriverWait(driver, Duration.ofSeconds(15))
-                .until(ExpectedConditions.visibilityOfElementLocated(locator));
-        return el.getText().trim();
-    }
-
-    /**
-     * The Profile/Roles tables' first cell can pack multiple pieces of text
-     * into one <td> (e.g. an avatar initial, the name, and an email on
-     * separate lines - confirmed live on the Profile tab). Returns the first
-     * line that looks like an actual name/title rather than a single-letter
-     * avatar initial or an email address.
-     */
-    private String extractNameLine(String cellText) {
-        String[] lines = cellText.split("\\n");
-        for (String line : lines) {
-            String trimmed = line.trim();
-            if (trimmed.length() > 1 && !trimmed.contains("@")) {
-                return trimmed;
-            }
-        }
-        return cellText.trim();
     }
 
     // ==================== Logout ====================

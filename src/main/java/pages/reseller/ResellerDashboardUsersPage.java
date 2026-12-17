@@ -14,6 +14,8 @@ import java.util.List;
  */
 public class ResellerDashboardUsersPage {
 
+    public static final String DASHBOARD_USERS_URL = "https://stagingvault.smartping.io/rs/dashboard/users";
+
     private WebDriver driver;
     private WebDriverWait wait;
 
@@ -351,5 +353,35 @@ public class ResellerDashboardUsersPage {
         } catch (Exception e) {
             // Ignore scroll errors
         }
+    }
+
+    // ==================== Moved from ResellerDashboardUsersTest ====================
+
+    /** Opens the Dashboard Users tab by URL. */
+    public void openDashboardUsersPage() {
+        driver.navigate().to(DASHBOARD_USERS_URL);
+    }
+
+    /** True when the "Clear All" filters button is in the DOM (it only appears after a filter is applied). */
+    public boolean isClearAllFiltersButtonPresent() {
+        return !driver.findElements(ResellerDashboardUsersPageLocators.CLEAR_ALL_FILTERS_BUTTON).isEmpty();
+    }
+
+    /** Waits up to 15 seconds for the URL to contain {@code fragment}. */
+    public void waitForUrlContains(String fragment) {
+        new WebDriverWait(driver, Duration.ofSeconds(15)).until(ExpectedConditions.urlContains(fragment));
+    }
+
+    /**
+     * Waits for a heading-like element showing the given organisation name to
+     * appear on the User Fund Management page. The page's tag structure for
+     * this heading isn't a plain h1/h2 (confirmed live - a fixed xpath guess
+     * threw NoSuchElementException), so this waits for ANY element whose text
+     * equals the org name rather than assuming a specific tag.
+     */
+    public String waitForOrgNameHeading(String orgName) {
+        WebElement el = new WebDriverWait(driver, Duration.ofSeconds(15)).until(ExpectedConditions
+                .visibilityOfElementLocated(ResellerDashboardUsersPageLocators.getElementWithExactText(orgName)));
+        return el.getText().trim();
     }
 }

@@ -38,4 +38,14 @@ public class TestUtil {
     public static String getRandomUrl() {
         return "https://" + getRandomName(5).toLowerCase() + ".com";
     }
+
+    /** Index of the first entry equal to {@code value} ignoring case, or -1 when there is none. */
+    public static int indexOfIgnoreCase(java.util.List<String> list, String value) {
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).equalsIgnoreCase(value)) {
+                return i;
+            }
+        }
+        return -1;
+    }
 }

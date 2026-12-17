@@ -166,4 +166,14 @@ public class CCSLivePage {
         ExtentReportManager.logStep("Open CCS-Live URL directly");
         driver.get(getConfiguredUrl());
     }
+
+    /** True when the Live Calls card is in the DOM right now (no wait). */
+    public boolean isLiveCallsCardPresent() {
+        return !driver.findElements(CCSLivePageLocators.LIVE_CALLS_CARD).isEmpty();
+    }
+
+    /** True when the CCS-Live login password field is in the DOM right now (no wait). */
+    public boolean isLoginPasswordInputPresent() {
+        return !driver.findElements(CCSLivePageLocators.LOGIN_PASSWORD_INPUT).isEmpty();
+    }
 }

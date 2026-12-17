@@ -143,4 +143,36 @@ public class ResellerDashboardUserManagementPageLocators {
     public static final By OVERVIEW_PANEL_HEADER = By.xpath(
             "//div[contains(@class, 'view-role-panel')]//h5[contains(@class, 'role-title')] | "
                     + "//*[normalize-space()='Overview']");
+
+    // ==================== Moved from ResellerDashboardUserManagementTest ====================
+
+    /** Status text (Active / Inactive) inside the given table row (1-based). */
+    public static By getRowStatusCell(int row) {
+        return By.xpath("(//table//tbody//tr)[" + row + "]//*[contains(text(),'Active') or contains(text(),'Inactive')]");
+    }
+
+    /** Service chips in the Services column of the given wallet row (1-based). */
+    public static By getRowServiceChips(int row) {
+        return By.xpath("(//table//tbody//tr)[" + row + "]//td[6]//span");
+    }
+
+    /** Any element mentioning "create wallet" or "add wallet" (case-insensitive). */
+    public static final By CREATE_WALLET_PANEL_TEXT = By.xpath(
+            "//*[contains(translate(.,'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'create wallet') or contains(translate(.,'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'add wallet')]");
+
+    public static final By VIEW_DETAILS_BUTTON = By.xpath("//button[normalize-space()='View Details']");
+
+    // Edit role form fields
+    public static final By ROLE_NAME_FIELD = By.xpath(
+            "//*[contains(normalize-space(.),'Role Name')]/following::input[1]");
+    public static final By ROLE_DESCRIPTION_FIELD = By.xpath(
+            "//*[contains(normalize-space(.),'Description')]/following::textarea[1]");
+
+    /** Any element whose own text equals {@code text}, ignoring case. */
+    public static By getElementWithTextIgnoreCase(String text) {
+        String lower = text.toLowerCase();
+        return By.xpath(
+                "//*[translate(normalize-space(text()), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')='"
+                        + lower + "']");
+    }
 }
