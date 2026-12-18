@@ -178,7 +178,7 @@ Failed tests mark the build **UNSTABLE** (the run still completes and the report
 ## Framework features
 
 - **Page Object Model** with locators kept in separate classes.
-- **Retry on failure** — every test is retried once (`RetryAnalyzer`, applied by `AnnotationTransformer` in the suite files). Only the final attempt is counted in the report and email.
+- **Retry on failure** — a failed test is run again up to `retry.max.attempts` times (default 2; Jenkins parameter `RETRY_COUNT`, 0 = off) by `RetryAnalyzer`, applied by `AnnotationTransformer` in the suite files. Each retry waits `retry.delay.ms` (default 2000), closes tabs the failed attempt opened and starts again from the page the first attempt started on. A test is reported as failed only if every attempt fails; a test that passes on a retry is marked "Flaky" in the Extent report. Only the final attempt is counted in the report and email.
 - **Screenshot on failure**, embedded in the Extent report.
 - **Headless Chrome at 1920×1080**, so wide pages render the same as on a desktop.
 - **Driver self-healing** — if the browser crashes, `BaseTest` starts a new one before the next test.

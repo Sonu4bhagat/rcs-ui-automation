@@ -10,9 +10,17 @@ import org.testng.annotations.*;
 import utils.ExtentReportManager;
 import com.aventstack.extentreports.ExtentReports;
 import com.aventstack.extentreports.ExtentTest;
+import utils.RetryAnalyzer;
 import utils.ScreenshotUtil;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.lang.reflect.Method;
+import java.time.Duration;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class BaseTest {
 
@@ -25,6 +33,10 @@ public class BaseTest {
     // returns to the last page, instead of every remaining test in the class failing.
     protected UserRole sessionRole = null;
     private String lastAppUrl; // last non-login page seen after a test, used for session recovery
+    /** ITestResult attribute: attempt number of this run of the test (1 = first run, 2+ = retry). */
+    public static final String ATTEMPT_ATTRIBUTE = "retry.attempt";
+    // Where each test's first attempt started (key: RetryAnalyzer.keyOf), used to start a retry from the same place
+    private final Map<String, AttemptStart> attemptStarts = new ConcurrentHashMap<>();
 
     @BeforeSuite
     public void setupReport() {
@@ -124,6 +136,91 @@ public class BaseTest {
                 }
             }
         }
+
+        // Retry handling: the first attempt records where it started; a retry starts from the same place
+        int attempt = RetryAnalyzer.consumePendingRetry(result);
+        result.setAttribute(ATTEMPT_ATTRIBUTE, attempt);
+        if (attempt == 1) {
+            rememberAttemptStart(result);
+        } else {
+            prepareRetry(method.getName(), attempt, result);
+        }
+    }
+
+    /** Remembers the page and browser windows the first attempt of a test started with. */
+    private void rememberAttemptStart(ITestResult result) {
+        try {
+            attemptStarts.put(RetryAnalyzer.keyOf(result),
+                    new AttemptStart(driver.getCurrentUrl(), driver.getWindowHandle(), driver.getWindowHandles()));
+        } catch (Exception e) {
+            attemptStarts.remove(RetryAnalyzer.keyOf(result)); // no usable browser state; retry runs as is
+        }
+    }
+
+    /**
+     * Puts the browser back in the state the first attempt started from, so a retry is a fair re-check:
+     * short pause, closes windows/tabs the failed attempt opened, dismisses a leftover alert and opens the
+     * start page again. Never throws - if the state cannot be restored the retry runs from where it is.
+     */
+    private void prepareRetry(String testName, int attempt, ITestResult result) {
+        AttemptStart start = attemptStarts.get(RetryAnalyzer.keyOf(result));
+        System.out.println("[RETRY] " + testName + " attempt " + attempt + ": restoring start page "
+                + (start != null ? start.url : "(unknown)"));
+        test.info("<b>Retry attempt " + attempt + "</b> - the previous attempt failed; the test is run again "
+                + "from the page it started on to confirm the failure.");
+        try {
+            long delay = RetryAnalyzer.retryDelayMs();
+            if (delay > 0) {
+                Thread.sleep(delay); // one configurable pause before a retry, lets a slow page/backend settle
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        if (start == null || driver == null) {
+            return;
+        }
+        try {
+            try {
+                driver.switchTo().alert().dismiss();
+            } catch (Exception ignored) {
+                // no alert open
+            }
+            if (driver.getWindowHandles().contains(start.windowHandle)) {
+                for (String handle : driver.getWindowHandles()) {
+                    if (!start.windowHandles.contains(handle)) {
+                        driver.switchTo().window(handle);
+                        driver.close(); // window/tab opened by the failed attempt
+                    }
+                }
+                driver.switchTo().window(start.windowHandle);
+            }
+            if (start.url.equals(driver.getCurrentUrl())) {
+                return; // already on the start page - no refresh
+            }
+            if (start.url.toLowerCase().contains("token")) {
+                // one-time SSO/login link: opening it again could end the session instead of restoring it
+                System.out.println("[RETRY] Start page is a one-time link; " + testName + " retries from the current page");
+                return;
+            }
+            driver.navigate().to(start.url);
+            new WebDriverWait(driver, Duration.ofSeconds(30)).until(d -> "complete".equals(
+                    String.valueOf(((JavascriptExecutor) d).executeScript("return document.readyState"))));
+        } catch (Exception e) {
+            System.err.println("[RETRY] Could not restore the start page for " + testName + ": " + e.getMessage());
+        }
+    }
+
+    /** Page and windows a test's first attempt started with. */
+    private static final class AttemptStart {
+        final String url;
+        final String windowHandle;
+        final Set<String> windowHandles;
+
+        AttemptStart(String url, String windowHandle, Set<String> windowHandles) {
+            this.url = url;
+            this.windowHandle = windowHandle;
+            this.windowHandles = new HashSet<>(windowHandles);
+        }
     }
 
     /**
@@ -197,6 +294,13 @@ public class BaseTest {
                 test.info("Could not capture screenshot for this failure");
             }
         } else if (result.getStatus() == ITestResult.SUCCESS) {
+            Object attempt = result.getAttribute(ATTEMPT_ATTRIBUTE);
+            if (attempt instanceof Integer && (Integer) attempt > 1) {
+                // Logged as info so the test still counts as passed; the earlier failed attempts are kept in the console log
+                test.info("<b><font color='orange'>Flaky:</font></b> passed on attempt " + attempt
+                        + " after " + ((Integer) attempt - 1) + " failed attempt(s).");
+                System.out.println("[RETRY] " + result.getName() + " passed on attempt " + attempt + " (flaky)");
+            }
             test.pass("<b><font color='green'>Test Passed:</font></b> " + result.getName());
         } else if (result.getStatus() == ITestResult.SKIP) {
             test.skip("<b><font color='orange'>Test Skipped:</font></b> " + result.getName());

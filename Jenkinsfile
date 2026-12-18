@@ -41,6 +41,7 @@ pipeline {
         string(name: 'TEST_CLASS', defaultValue: '',
                description: 'Optional - run only specific class(es) instead of the boxes above. e.g. LoginTest  |  LoginTest,SuperAdminDashboardTest  |  LoginTest#testSuperAdminLogin. Leave empty to use the boxes. If nothing is ticked and this is empty, ALL tests run.')
         booleanParam(name: 'HEADLESS', defaultValue: true, description: 'Run browser in headless mode')
+        choice(name: 'RETRY_COUNT', choices: ['2', '1', '3', '0'], description: 'Times a failed test is run again before it is reported as failed (0 = no retry). Each retry starts from the page the test started on.')
         booleanParam(name: 'SEND_EMAIL', defaultValue: true, description: 'Send the execution summary email with the Extent report attached')
         choice(name: 'REPORT_TYPE', choices: ['Execution', 'Release', 'Custom', 'None'],
                description: 'Excel report attached to the email. Execution: reports 1, 3, 4. Release: all 8 reports. Custom: only the reports ticked below. None: no Excel report (the email and Extent report are sent as usual).')
@@ -97,7 +98,8 @@ pipeline {
                         // maven.test.failure.ignore lets the run finish so the email/report is always produced;
                         // the junit step below then marks the build UNSTABLE when any test fails.
                         def commonArgs = "-B -Dbrowser.headless=${params.HEADLESS} -Dmaven.test.failure.ignore=true " +
-                                "\"-Demail.enable=${params.SEND_EMAIL}\" \"-Demail.recipients=${recipients}\""
+                                "\"-Demail.enable=${params.SEND_EMAIL}\" \"-Demail.recipients=${recipients}\"" +
+                                " -Dretry.max.attempts=${params.RETRY_COUNT ?: '2'}"
 
                         // Excel report settings (read by utils.ReleaseReportWorkbook). The version is passed to cmd.exe,
                         // so only safe characters are allowed.
