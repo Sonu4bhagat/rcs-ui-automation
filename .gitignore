@@ -60,3 +60,6 @@ config.local.properties
 **/config.local.properties
 *.env
 .env
+
+### Run history of the Excel test report (kept in the Jenkins workspace) ###
+report-history/

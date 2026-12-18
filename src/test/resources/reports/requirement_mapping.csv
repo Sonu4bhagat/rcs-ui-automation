@@ -1,0 +1,5 @@
+Requirement ID,Requirement Title,Test Cases
+# One row per requirement. Test Cases: separate with ";". Each entry can be a test method (testTC18_SendCampaign),
+# Class.method (RCSCampaignFlowTest.testTC18_SendCampaign) or Class:TC_ID (RCSCampaignFlowTest:TC_18).
+# Lines starting with # are ignored. Example (remove the # to use):
+# REQ-001,Send an RCS campaign to uploaded contacts,RCSCampaignFlowTest:TC_18;RCSCampaignFlowTest:TC_20

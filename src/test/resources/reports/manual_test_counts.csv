@@ -1,0 +1,6 @@
+Module,Manual Test Cases,Test Classes
+# One row per module. Manual Test Cases: total test cases of the module (automated or not).
+# Test Classes (optional, separated with ";"): automated test classes of the module. Leave empty to match the
+# Module to the portal folder name (Common, Enterprise, Reseller, Super Admin, CCS, RCS).
+# Lines starting with # are ignored. Example (remove the # to use):
+# RCS Campaign,40,RCSCampaignFlowTest

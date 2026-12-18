@@ -1,0 +1,5 @@
+Defect ID,Title,Severity,Status,Linked Test,Release
+# One row per defect. Severity: Blocker / Critical / Major / Minor / Trivial. Status: Open / In Progress / Resolved / Closed ...
+# Linked Test: the failing test (method name or Class.method), optional. Release: leave empty to count it for every release.
+# Lines starting with # are ignored. Example (remove the # to use):
+# BUG-101,Campaign status stays In Progress,Major,Open,testTC20_RefreshUntilFinalStatus,1.0.0

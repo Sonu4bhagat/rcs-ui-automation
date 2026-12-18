@@ -42,6 +42,19 @@ pipeline {
                description: 'Optional - run only specific class(es) instead of the boxes above. e.g. LoginTest  |  LoginTest,SuperAdminDashboardTest  |  LoginTest#testSuperAdminLogin. Leave empty to use the boxes. If nothing is ticked and this is empty, ALL tests run.')
         booleanParam(name: 'HEADLESS', defaultValue: true, description: 'Run browser in headless mode')
         booleanParam(name: 'SEND_EMAIL', defaultValue: true, description: 'Send the execution summary email with the Extent report attached')
+        choice(name: 'REPORT_TYPE', choices: ['Execution', 'Release', 'Custom', 'None'],
+               description: 'Excel report attached to the email. Execution: reports 1, 3, 4. Release: all 8 reports. Custom: only the reports ticked below. None: no Excel report (the email and Extent report are sent as usual).')
+        // Used only when REPORT_TYPE = Custom
+        booleanParam(name: 'REPORT_1_EXECUTION_SUMMARY',     defaultValue: true,  description: 'Custom only - 1. Release Execution Summary (every execution)')
+        booleanParam(name: 'REPORT_2_TRACEABILITY_MATRIX',   defaultValue: false, description: 'Custom only - 2. Requirement Traceability Matrix (needs src/test/resources/reports/requirement_mapping.csv)')
+        booleanParam(name: 'REPORT_3_TEST_CASE_DETAILS',     defaultValue: true,  description: 'Custom only - 3. Test Case Execution Details (every execution)')
+        booleanParam(name: 'REPORT_4_FAILED_TEST_ANALYSIS',  defaultValue: true,  description: 'Custom only - 4. Failed Test Case Analysis (every execution)')
+        booleanParam(name: 'REPORT_5_DEFECT_SUMMARY',        defaultValue: false, description: 'Custom only - 5. Defect Summary (needs src/test/resources/reports/defects.csv)')
+        booleanParam(name: 'REPORT_6_AUTOMATION_COVERAGE',   defaultValue: false, description: 'Custom only - 6. Automation Coverage (manual counts in src/test/resources/reports/manual_test_counts.csv)')
+        booleanParam(name: 'REPORT_7_AUTOMATION_STABILITY',  defaultValue: false, description: 'Custom only - 7. Automation Stability (uses the run history of earlier builds)')
+        booleanParam(name: 'REPORT_8_RELEASE_SIGNOFF',       defaultValue: false, description: 'Custom only - 8. Release Sign-off (draft, before release closure)')
+        string(name: 'RELEASE_VERSION', defaultValue: '',
+               description: 'Optional - release version shown in the Excel report and the email subject, e.g. 1.4.0 (letters, digits, . _ - only)')
         string(name: 'EMAIL_RECIPIENTS', defaultValue: 'sonu.bhagat@altiquence.com,aryan.sonu7562@gmail.com,vikas.laddipeerla@altiquence.com,vikas.goud258@gmail.com,rahul.yadav@altiquence.com', description: 'Comma-separated list of report recipients')
     }
 
@@ -85,6 +98,37 @@ pipeline {
                         // the junit step below then marks the build UNSTABLE when any test fails.
                         def commonArgs = "-B -Dbrowser.headless=${params.HEADLESS} -Dmaven.test.failure.ignore=true " +
                                 "\"-Demail.enable=${params.SEND_EMAIL}\" \"-Demail.recipients=${recipients}\""
+
+                        // Excel report settings (read by utils.ReleaseReportWorkbook). The version is passed to cmd.exe,
+                        // so only safe characters are allowed.
+                        def releaseVersion = (params.RELEASE_VERSION ?: '').trim()
+                        if (releaseVersion && !(releaseVersion ==~ /[A-Za-z0-9._-]+/)) {
+                            error "RELEASE_VERSION is invalid: '${releaseVersion}'. Use letters, digits, '.', '_' or '-', e.g. 1.4.0"
+                        }
+                        def reportType = params.REPORT_TYPE ?: 'Execution'
+                        commonArgs += " \"-Dreport.type=${reportType}\""
+                        if (reportType == 'Custom') {
+                            def reportParams = ['REPORT_1_EXECUTION_SUMMARY', 'REPORT_2_TRACEABILITY_MATRIX',
+                                                'REPORT_3_TEST_CASE_DETAILS', 'REPORT_4_FAILED_TEST_ANALYSIS',
+                                                'REPORT_5_DEFECT_SUMMARY', 'REPORT_6_AUTOMATION_COVERAGE',
+                                                'REPORT_7_AUTOMATION_STABILITY', 'REPORT_8_RELEASE_SIGNOFF']
+                            def sheets = []
+                            for (int i = 0; i < reportParams.size(); i++) {
+                                if (params[reportParams[i]]) {
+                                    sheets << (i + 1)
+                                }
+                            }
+                            if (sheets.isEmpty()) {
+                                echo 'REPORT_TYPE is Custom but no report is ticked - no Excel report for this build.'
+                            }
+                            commonArgs += " \"-Dreport.sheets=${sheets.join(',')}\""
+                            echo "Excel report: Custom - reports ${sheets.join(', ')}"
+                        } else {
+                            echo "Excel report: ${reportType}"
+                        }
+                        if (releaseVersion) {
+                            commonArgs += " \"-Drelease.version=${releaseVersion}\""
+                        }
 
                         def testClass = (params.TEST_CLASS ?: '').trim()
                         def mvnTarget

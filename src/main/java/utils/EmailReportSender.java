@@ -49,7 +49,10 @@ public class EmailReportSender implements IReporter {
         } catch (Exception e) {
             System.err.println("[WARN] Could not finalize Extent report before emailing: " + e.getMessage());
         }
-        sendReportEmail(Summary.from(suites));
+        // Excel test report (sheets 1-8, see ReleaseReportWorkbook). Built on its own: if it fails, it is
+        // logged and the email below is sent exactly as before, without it.
+        File workbook = ReleaseReportWorkbook.generateSafely(suites, BuildInfo.fromEnvironment());
+        sendReportEmail(Summary.from(suites), workbook);
     }
 
     // ------------------------------------------------------------------ results
@@ -162,6 +165,14 @@ public class EmailReportSender implements IReporter {
     // ------------------------------------------------------------------ email
 
     public static void sendReportEmail(Summary summary) {
+        sendReportEmail(summary, null);
+    }
+
+    /**
+     * Sends the summary email with the Extent report and, when given, the Excel workbook attached. If the mail
+     * server rejects it, it is sent again with the Extent report only, then with the summary only.
+     */
+    public static void sendReportEmail(Summary summary, File workbook) {
         try {
             if (!BuildInfo.isJenkinsBuild()) {
                 System.out.println("[INFO] Not running inside a Jenkins build (JOB_NAME/BUILD_NUMBER not set). Email not sent.");
@@ -211,25 +222,41 @@ public class EmailReportSender implements IReporter {
             MimeMessage message = new MimeMessage(session);
             message.setFrom(new InternetAddress(senderEmail, "Jenkins"));
             message.setRecipients(Message.RecipientType.TO, InternetAddress.parse(recipients));
+            String release = ConfigReader.get("release.version");
             message.setSubject(statusEmoji + " Jenkins: " + build.jobName + " #" + build.number + " - " + status
-                    + " | Passed " + summary.passed + "/" + summary.total() + " (" + passRate(summary) + ")", "UTF-8");
+                    + " | Passed " + summary.passed + "/" + summary.total() + " (" + passRate(summary) + ")"
+                    + (release == null || release.isBlank() ? "" : " | Release " + release.trim()), "UTF-8");
             message.setSentDate(new Date());
 
-            String body = buildBody(summary, build, status, statusEmoji);
             File report = reportAttachment();
+            File excel = workbook != null && workbook.isFile() && workbook.length() <= MAX_ATTACHMENT_BYTES ? workbook : null;
+            String body = buildBody(summary, build, status, statusEmoji, excel);
             try {
-                message.setContent(content(body, report, build));
+                message.setContent(content(body, report, excel, build));
                 Transport.send(message);
             } catch (MessagingException e) {
-                if (report == null) {
+                if (report == null && excel == null) {
                     throw e;
                 }
-                // e.g. Gmail "552 5.7.0 message blocked" - still deliver the summary, without the attachment
-                System.err.println("[WARN] Email with report attached was rejected (" + e.getMessage().split("\\R", 2)[0]
-                        + "). Re-sending the summary without the attachment.");
-                message.setContent(content(body + "\nNOTE: The detailed report could not be attached to this email."
-                        + " Open it from the Jenkins build artifacts (link above).\n", null, build));
-                Transport.send(message);
+                // e.g. Gmail "552 5.7.0 message blocked" - still deliver the summary, with fewer attachments
+                System.err.println("[WARN] Email with attachments was rejected (" + e.getMessage().split("\\R", 2)[0]
+                        + "). Re-sending with fewer attachments.");
+                boolean sent = false;
+                if (excel != null && report != null) {
+                    try {
+                        message.setContent(content(body + "\nNOTE: The Excel report could not be attached to this email."
+                                + " Open it from the Jenkins build artifacts (test-output folder).\n", report, null, build));
+                        Transport.send(message);
+                        sent = true;
+                    } catch (MessagingException again) {
+                        System.err.println("[WARN] Email with the Extent report only was rejected too. Sending the summary only.");
+                    }
+                }
+                if (!sent) {
+                    message.setContent(content(body + "\nNOTE: The detailed reports could not be attached to this email."
+                            + " Open them from the Jenkins build artifacts (link above).\n", null, null, build));
+                    Transport.send(message);
+                }
             }
             System.out.println("[SUCCESS] Test execution summary email sent to: " + recipients);
 
@@ -288,7 +315,7 @@ public class EmailReportSender implements IReporter {
 
     // ------------------------------------------------------------------ body
 
-    private static String buildBody(Summary s, BuildInfo b, String status, String statusEmoji) {
+    private static String buildBody(Summary s, BuildInfo b, String status, String statusEmoji, File excel) {
         StringBuilder t = new StringBuilder();
         t.append(LINE).append("   RCS Automation Test Report ").append(statusEmoji).append("\n").append(LINE).append("\n");
 
@@ -360,6 +387,10 @@ public class EmailReportSender implements IReporter {
         t.append(LINE).append("             VIEW REPORTS\n").append(LINE);
         t.append("Extent Report (Detailed):\n");
         t.append("Attached to this email - open the .html file in a browser (needs internet for styling)\n");
+        if (excel != null) {
+            t.append("\nExcel Test Report (").append(ReleaseReportWorkbook.describeSelection())
+                    .append("):\nAttached to this email - ").append(excel.getName()).append("\n");
+        }
         if (b.buildUrl != null) {
             String artifacts = b.buildUrl + "artifact/";
             t.append(artifacts).append("test-output/ExtentReport.html\n\n");
@@ -405,7 +436,8 @@ public class EmailReportSender implements IReporter {
         return report;
     }
 
-    private static MimeMultipart content(String body, File report, BuildInfo build) throws MessagingException, IOException {
+    private static MimeMultipart content(String body, File report, File excel, BuildInfo build)
+            throws MessagingException, IOException {
         MimeMultipart multipart = new MimeMultipart("mixed");
         MimeBodyPart bodyPart = new MimeBodyPart();
         bodyPart.setText(body, "UTF-8");
@@ -414,6 +446,12 @@ public class EmailReportSender implements IReporter {
             MimeBodyPart attachment = new MimeBodyPart();
             attachment.attachFile(report);
             attachment.setFileName("RCS_Automation_Report_Build_" + build.number + ".html");
+            multipart.addBodyPart(attachment);
+        }
+        if (excel != null) {
+            MimeBodyPart attachment = new MimeBodyPart();
+            attachment.attachFile(excel, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", null);
+            attachment.setFileName(excel.getName());
             multipart.addBodyPart(attachment);
         }
         return multipart;
