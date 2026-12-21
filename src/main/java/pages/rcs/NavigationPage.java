@@ -1,7 +1,6 @@
 package pages.rcs;
 
 import locators.rcs.AssistantsPageLocators;
-import locators.rcs.MediaLibraryLocators;
 import locators.rcs.NavigationLocators;
 import org.openqa.selenium.*;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -148,12 +147,4 @@ public class NavigationPage {
         System.out.println("Navigation to Assistant list completed.");
     }
 
-
-    public void navigateToMediaLibrary() {
-        clickServicesTab();
-        clickViewDetails();
-        clickSSORedirectionIcon();
-        wait.until(ExpectedConditions.elementToBeClickable(MediaLibraryLocators.MEDIA_LIBRARY_TAB)).click();
-        System.out.println("Navigation to Media Library page");
-    }
 }
