@@ -47,4 +47,14 @@
             <class name="tests.rcs.RCSMediaLibraryFlowTest"/>
         </classes>
     </test>
+
+    <!-- Enterprise login -> RCS SSO -> Capability Check: heading, headers, RCS Enabled sheet of recent records,
+         Upload File (assistant from the dropdown, copy of rcs.capability.csv under a run-unique name), status polling,
+         result downloads (Completed only), search, Last 7 Days, logout.
+         Records cannot be deleted from the UI: each run adds one "autocap_<run id>_..." record -->
+    <test name="RCS Capability Check" preserve-order="true">
+        <classes>
+            <class name="tests.rcs.RCSCapabilityCheckFlowTest"/>
+        </classes>
+    </test>
 </suite>

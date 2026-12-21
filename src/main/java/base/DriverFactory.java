@@ -17,6 +17,15 @@ public class DriverFactory {
     // chromedriver only needs resolving once per run, not for every test class
     private static volatile boolean driverBinaryResolved = false;
 
+    // java.util.logging keeps loggers only weakly: without these references the levels set in initializeDriver()
+    // can be garbage-collected, and Selenium then prints "Unable to find CDP implementation matching ..." for
+    // browsers newer than its CDP bindings (harmless: the raw CDP commands the tests use still work)
+    private static final Logger[] QUIET_LOGGERS = {
+            Logger.getLogger("org.openqa.selenium"),
+            Logger.getLogger("org.openqa.selenium.devtools"),
+            Logger.getLogger("org.openqa.selenium.devtools.CdpVersionFinder"),
+            Logger.getLogger("org.openqa.selenium.chromium.ChromiumDriver") };
+
     // Selenium's default page load timeout is 300s. A tab that never finishes loading (e.g. Swagger UI or an
     // external SSO site) then blocks every command for minutes and has stalled single tests for hours in CI.
     private static final int PAGE_LOAD_TIMEOUT_SECONDS = 60;
@@ -32,7 +41,9 @@ public class DriverFactory {
      */
     public static void initializeDriver() {
         // Suppress Selenium CDP Warnings
-        Logger.getLogger("org.openqa.selenium").setLevel(Level.SEVERE);
+        for (Logger logger : QUIET_LOGGERS) {
+            logger.setLevel(Level.SEVERE);
+        }
 
         if (!driverBinaryResolved) {
             // Role suites start their browsers at the same time - resolve (and download) chromedriver only once
@@ -79,12 +90,14 @@ public class DriverFactory {
             options.addArguments("--log-level=3");
             options.addArguments(
                     "--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36");
-            System.out.println("[DriverFactory] INITIALIZING IN HEADLESS MODE (Chrome 144)");
+            System.out.println("[DriverFactory] INITIALIZING IN HEADLESS MODE");
         } else {
-            System.out.println("[DriverFactory] INITIALIZING IN GUI MODE (Chrome 144)");
+            System.out.println("[DriverFactory] INITIALIZING IN GUI MODE");
         }
 
         driver.set(new ChromeDriver(options));
+        System.out.println("[DriverFactory] Browser: Chrome "
+                + ((ChromeDriver) driver.get()).getCapabilities().getBrowserVersion());
         if (isHeadlessMode()) {
             // maximize() in headless Chrome shrinks the window to the 800x600 virtual screen,
             // which hides overflowing tabs/elements (e.g. the RCS service tab on Analytics)
