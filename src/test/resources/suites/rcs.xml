@@ -66,4 +66,13 @@
             <class name="tests.rcs.RCSDashboardFlowTest"/>
         </classes>
     </test>
+
+    <!-- Enterprise login -> RCS SSO -> Reports: navigation, the three tabs, Create New Report (four-letter name,
+         Last 30 Days, Campaign / Engagement, Promotional then Transactional, Select All campaigns and parameters),
+         search, row details, download, logout. Each run saves one report (reports cannot be deleted from the UI) -->
+    <test name="RCS Reports" preserve-order="true">
+        <classes>
+            <class name="tests.rcs.RCSReportsFlowTest"/>
+        </classes>
+    </test>
 </suite>
