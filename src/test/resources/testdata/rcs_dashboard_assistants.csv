@@ -1,0 +1,6 @@
+# Expected RCS Dashboard details per assistant (RCSDashboardFlowTest, setting rcs.dashboard.expected.data).
+# One row per assistant; "Assistant Name" is the key (case ignored), "Service Account Name" narrows it when set.
+# Blank cell = not checked. Image columns: the image file name (or part of its URL).
+# An assistant without a row here is compared with its View Assistant page in Manage Assistants.
+# Use test data only - no real customer contact details.
+Assistant Name,Service Account Name,Assistant ID,Assistant Use Case,Assistant Icon,Assistant Cover Image,Primary Number,Primary Website,Primary Email Id,Privacy URL,Terms & Conditions URL
